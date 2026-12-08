@@ -9,11 +9,11 @@ import {
   useRef,
 } from 'react';
 import {
-  BookOpen,
   ClipboardPaste,
   Code2,
   FileText,
   Lock,
+  Mic,
   Sigma,
   Sparkles,
   Upload,
@@ -47,8 +47,14 @@ interface ReaderProps {
   onReadFrom: (index: number) => void;
   onEnableCode: () => void;
   onEnableMath: () => void;
+  onEdit: () => void;
   onSample: (sample: SampleDocument) => void;
   samples: SampleDocument[];
+  showSamples: boolean;
+  onToggleSamples: () => void;
+  dictating: boolean;
+  dictationSupported: boolean;
+  onDictate: () => void;
   onUpload: () => void;
   onPaste: () => void;
   dragActive: boolean;
@@ -75,14 +81,16 @@ function ChunkText({
   if (!active || !wordHighlight || !hasBoundary) return <>{chunk.text}</>;
 
   const tokens = chunk.text.split(/(\s+)/);
-  let cursor = 0;
+  const offsets = tokens.reduce<number[]>((starts, _token, index) => {
+    starts.push(index === 0 ? 0 : starts[index - 1] + tokens[index - 1].length);
+    return starts;
+  }, []);
   return (
     <>
       {tokens.map((token, index) => {
-        const start = cursor;
-        cursor += token.length;
+        const start = offsets[index];
         const isWord = /\S/.test(token);
-        const isCurrent = isWord && charIndex >= start && charIndex < cursor;
+        const isCurrent = isWord && charIndex >= start && charIndex < start + token.length;
         return isCurrent ? (
           <mark className="word-highlight" key={`${index}-${token}`}>
             {token}
@@ -116,8 +124,14 @@ export function Reader({
   onReadFrom,
   onEnableCode,
   onEnableMath,
+  onEdit,
   onSample,
   samples,
+  showSamples,
+  onToggleSamples,
+  dictating,
+  dictationSupported,
+  onDictate,
   onUpload,
   onPaste,
   dragActive,
@@ -220,58 +234,81 @@ export function Reader({
 
           {view === 'edit' ? (
             <div className="editor">
-              <textarea
-                ref={textareaRef}
-                className="editor__textarea"
-                value={text}
-                onChange={(event) => onChange(event.target.value)}
-                placeholder="Paste an essay, a paper, or a page. LaTeX and markdown are welcome — they will be cleaned before they are spoken."
-                spellCheck
-                aria-label="Text to read aloud"
-              />
-
               {isEmpty ? (
                 <div className="empty-state">
-                  <div className="empty-state__heading">
-                    <span className="empty-state__icon" aria-hidden="true">
-                      <BookOpen size={20} />
+                  <div className="drop-target">
+                    <span className="drop-target__icon" aria-hidden="true">
+                      <Upload size={22} />
                     </span>
-                    <div>
-                      <h3>Start with something dense.</h3>
+                    <div className="drop-target__copy">
+                      <h3>Drop a .txt or .md file here</h3>
                       <p>
-                        Drop a file, paste from the clipboard, or borrow one of these samples. Every
-                        sample shows a different cleanup rule at work.
+                        Or choose a file, paste from the clipboard, and start typing. Voice Pearl
+                        reads plain text and Markdown only, never PDFs or images.
                       </p>
+                    </div>
+                    <div className="empty-state__actions">
+                      <button type="button" className="primary-button" onClick={onUpload}>
+                        <Upload size={16} />
+                        Choose a file
+                      </button>
+                      <button type="button" className="soft-button" onClick={onPaste}>
+                        <ClipboardPaste size={16} />
+                        Paste
+                      </button>
+                      <button type="button" className="soft-button" onClick={onToggleSamples}>
+                        <Sparkles size={16} />
+                        {showSamples ? 'Hide samples' : 'Try a sample'}
+                      </button>
                     </div>
                   </div>
 
-                  <div className="empty-state__actions">
-                    <button type="button" className="soft-button" onClick={onPaste}>
-                      <ClipboardPaste size={16} />
-                      Paste from clipboard
-                    </button>
-                    <button type="button" className="soft-button" onClick={onUpload}>
-                      <Upload size={16} />
-                      Upload a document
-                    </button>
-                  </div>
-
-                  <div className="sample-grid">
-                    {samples.map((sample) => (
-                      <button
-                        type="button"
-                        className="sample-card"
-                        key={sample.id}
-                        onClick={() => onSample(sample)}
-                      >
-                        <FileText size={16} aria-hidden="true" />
-                        <span className="sample-card__title">{sample.title}</span>
-                        <span className="sample-card__blurb">{sample.blurb}</span>
-                      </button>
-                    ))}
-                  </div>
+                  {showSamples ? (
+                    <div className="sample-grid">
+                      {samples.map((sample) => (
+                        <button
+                          type="button"
+                          className="sample-card"
+                          key={sample.id}
+                          onClick={() => onSample(sample)}
+                        >
+                          <FileText size={16} aria-hidden="true" />
+                          <span className="sample-card__title">{sample.title}</span>
+                          <span className="sample-card__blurb">{sample.blurb}</span>
+                        </button>
+                      ))}
+                    </div>
+                  ) : null}
                 </div>
               ) : null}
+
+              <div className="editor-tools">
+                <button
+                  type="button"
+                  className={`dictate-button ${dictating ? 'is-listening' : ''}`}
+                  onClick={onDictate}
+                  disabled={!dictationSupported}
+                  aria-pressed={dictating}
+                >
+                  <Mic size={15} aria-hidden="true" />
+                  {dictating ? 'Stop dictation' : 'Dictate'}
+                </button>
+                <span className="editor-tools__hint">
+                  {dictationSupported
+                    ? 'Your browser transcribes the microphone. Some browsers send audio to a cloud service.'
+                    : 'Dictation is not available in this browser.'}
+                </span>
+              </div>
+
+              <textarea
+                ref={textareaRef}
+                className={`editor__textarea ${isEmpty ? 'editor__textarea--empty' : ''}`}
+                value={text}
+                onChange={(event) => onChange(event.target.value)}
+                placeholder="Paste an essay, paper, or README, or start typing. LaTeX and markdown are cleaned before they are spoken."
+                spellCheck
+                aria-label="Text to read aloud"
+              />
 
               {!isEmpty ? (
                 <div className="cleaned-note">
@@ -291,7 +328,28 @@ export function Reader({
             </div>
           ) : (
             <div className="read-view">
-              {cleanedEmpty ? (
+              {isEmpty ? (
+                <div className="read-empty">
+                  <span className="read-empty__icon" aria-hidden="true">
+                    <Upload size={22} />
+                  </span>
+                  <h3>Nothing to read yet.</h3>
+                  <p>
+                    Drop a .txt or .md file, paste from the clipboard, or open the editor and
+                    start typing.
+                  </p>
+                  <div className="read-empty__actions">
+                    <button type="button" className="soft-button" onClick={onEdit}>
+                      <FileText size={16} />
+                      Open the editor
+                    </button>
+                    <button type="button" className="soft-button" onClick={onUpload}>
+                      <Upload size={16} />
+                      Choose a file
+                    </button>
+                  </div>
+                </div>
+              ) : cleanedEmpty ? (
                 <div className="read-empty">
                   <span className="read-empty__icon" aria-hidden="true">
                     <Sigma size={22} />
@@ -377,7 +435,9 @@ export function Reader({
               Your text stays in this tab
             </span>
             <span className="paper__footer-filter">
-              Math {stats.math > 0 ? 'converted' : 'ready'} · Markdown stripped · Code skipped
+              {isEmpty
+                ? 'TXT and Markdown only · Nothing uploaded'
+                : `Math ${stats.math > 0 ? 'converted' : 'ready'} · Markdown stripped · Code skipped`}
             </span>
           </footer>
         </article>
@@ -388,7 +448,7 @@ export function Reader({
           <div className="drop-overlay__inner">
             <Upload size={26} />
             <strong>Drop it here</strong>
-            <span>PDF, TXT, Markdown, LaTeX, HTML, CSV, or JSON</span>
+            <span>TXT or Markdown. Nothing is uploaded.</span>
           </div>
         </div>
       ) : null}

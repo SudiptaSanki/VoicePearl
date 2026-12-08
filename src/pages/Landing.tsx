@@ -1,0 +1,517 @@
+import { useEffect, useRef, useState } from 'react';
+import {
+  ArrowRight,
+  Check,
+  Cloud,
+  Code2,
+  FileText,
+  Lock,
+  Mic,
+  Moon,
+  Play,
+  ShieldCheck,
+  Sigma,
+  Sun,
+  Volume2,
+} from 'lucide-react';
+import { Link } from '../components/Link';
+import { VoiceMark } from '../components/VoiceMark';
+import { useTheme } from '../hooks/useTheme';
+import './Landing.css';
+
+const GITHUB_URL = 'https://github.com/SudiptaSanki/VoicePearl';
+
+function GithubMark({ size = 18 }: { size?: number }) {
+  return (
+    <svg
+      width={size}
+      height={size}
+      viewBox="0 0 24 24"
+      fill="currentColor"
+      aria-hidden="true"
+    >
+      <path d="M12 2C6.48 2 2 6.58 2 12.23c0 4.52 2.87 8.35 6.84 9.71.5.09.68-.22.68-.49 0-.24-.01-.88-.01-1.72-2.78.62-3.37-1.37-3.37-1.37-.45-1.18-1.11-1.49-1.11-1.49-.91-.63.07-.62.07-.62 1 .07 1.53 1.05 1.53 1.05.89 1.56 2.34 1.11 2.91.85.09-.66.35-1.11.63-1.37-2.22-.26-4.56-1.14-4.56-5.06 0-1.12.39-2.03 1.03-2.75-.1-.26-.45-1.3.1-2.71 0 0 .84-.27 2.75 1.05A9.4 9.4 0 0 1 12 6.95c.85 0 1.71.12 2.51.34 1.91-1.32 2.75-1.05 2.75-1.05.55 1.41.2 2.45.1 2.71.64.72 1.03 1.63 1.03 2.75 0 3.93-2.34 4.8-4.57 5.05.36.32.68.94.68 1.9 0 1.37-.01 2.47-.01 2.81 0 .27.18.59.69.49A10.24 10.24 0 0 0 22 12.23C22 6.58 17.52 2 12 2Z" />
+    </svg>
+  );
+}
+
+const features = [
+  {
+    icon: Sigma,
+    title: 'Math that sounds like math',
+    copy: 'Fractions, roots, sums, integrals, Greek letters, and matrices become words a voice can say. Bare TeX is handled too.',
+  },
+  {
+    icon: FileText,
+    title: 'Markdown without the markup',
+    copy: 'Headings, links, citations, emphasis, and tables are stripped before the voice sees them. The argument remains.',
+  },
+  {
+    icon: Code2,
+    title: 'Code stays quiet',
+    copy: 'Fenced blocks are skipped by default, so a README reads like prose. Turn them on from the clean-up panel when you need them.',
+  },
+  {
+    icon: Mic,
+    title: 'Dictate the first draft',
+    copy: 'Speak into the editor and watch the transcript land at the cursor. Long dictation restarts after pauses until you stop it.',
+  },
+  {
+    icon: Lock,
+    title: 'Your tab is the server',
+    copy: 'There is no backend to receive your file. The document lives in sessionStorage and closing the tab forgets it.',
+  },
+  {
+    icon: Volume2,
+    title: 'Voices you already have',
+    copy: 'Playback uses the browser speech engine. Pick an on-device voice for local reading, or a cloud voice for more range.',
+  },
+];
+
+const steps = [
+  {
+    number: '01',
+    title: 'Drop a text file',
+    copy: 'Open the reader and drop a .txt or .md file, paste from the clipboard, or start typing. PDFs and images are rejected.',
+  },
+  {
+    number: '02',
+    title: 'Let the cleaner work',
+    copy: 'A deterministic rule engine turns LaTeX into words and removes markdown, links, citations, and fenced code.',
+  },
+  {
+    number: '03',
+    title: 'Press play',
+    copy: 'Choose a voice and speed. Every short passage is spoken in order, with the current sentence highlighted.',
+  },
+];
+
+const faqs = [
+  {
+    question: 'What files can I open?',
+    answer:
+      'Plain text (.txt) and Markdown (.md). PDFs, images, Word documents, and every other format are rejected on purpose. Convert them to text first if you need to listen.',
+  },
+  {
+    question: 'Does my document leave the browser?',
+    answer:
+      'Not through Voice Pearl. There is no backend and no analytics. The text is read locally and kept in this tab. Some browser voices and dictation services are cloud services, so the browser vendor may process text or microphone audio when you use them.',
+  },
+  {
+    question: 'Why does it read formulas differently?',
+    answer:
+      'A rule engine converts common LaTeX into spoken English before the voice sees it. For example, a fraction becomes “a over b” and a sum becomes “the sum from i equals one to n”. It is deterministic, not an AI guess.',
+  },
+  {
+    question: 'Why did my old reader stop mid-page?',
+    answer:
+      'Several browser voices go silent after roughly fifteen seconds on one long utterance, which can swallow the rest of a paragraph. Voice Pearl splits the page into short passages and nudges the speech engine so every line is spoken.',
+  },
+  {
+    question: 'Can I dictate instead of typing?',
+    answer:
+      'Yes, in browsers that expose the SpeechRecognition API, including Chrome, Edge, and Safari. Dictation restarts after a pause until you press stop. Firefox does not offer it today.',
+  },
+  {
+    question: 'Does it work offline?',
+    answer:
+      'The app shell can load after the first visit, and on-device voices work without a connection. Cloud voices and most dictation services need the network. Voice Pearl never calls an API of its own.',
+  },
+  {
+    question: 'Is it free?',
+    answer:
+      'Yes. Voice Pearl is MIT licensed and open source. There is no account, no subscription, and no API key.',
+  },
+];
+
+function TaglineReveal() {
+  const ref = useRef<HTMLParagraphElement>(null);
+  const [lit, setLit] = useState(false);
+  const words = 'Keep the argument. Lose the syntax.'.split(' ');
+
+  useEffect(() => {
+    const element = ref.current;
+    if (!element) return;
+
+    const observer = new IntersectionObserver(
+      (entries) => {
+        for (const entry of entries) {
+          if (!entry.isIntersecting) continue;
+          setLit(true);
+          observer.disconnect();
+        }
+      },
+      { threshold: 0.35 },
+    );
+
+    observer.observe(element);
+    return () => observer.disconnect();
+  }, []);
+
+  return (
+    <section className="tagline" aria-label="Keep the argument. Lose the syntax.">
+      <p ref={ref} className={`tagline__line ${lit ? 'is-lit' : ''}`}>
+        {words.map((word, index) => (
+          <span
+            key={`${word}-${index}`}
+            style={{ transitionDelay: `${index * 55}ms` }}
+          >
+            {word}{' '}
+          </span>
+        ))}
+      </p>
+    </section>
+  );
+}
+
+function HeroDemo() {
+  return (
+    <div className="hero-demo" aria-hidden="true">
+      <div className="demo-paper">
+        <div className="demo-paper__bar">
+          <span className="demo-dots">
+            <i />
+            <i />
+            <i />
+          </span>
+          <span className="demo-paper__path">voice-pearl / reader</span>
+          <span className="demo-badge">.md</span>
+        </div>
+
+        <div className="demo-paper__body">
+          <span className="demo-kicker">Now reading</span>
+          <h3>The shape of a sentence</h3>
+          <p>
+            Reading out loud gives every clause a little time to land.{' '}
+            <mark>The voice slows the page down.</mark> A formula like{' '}
+            <span className="demo-math">x² + y² = r²</span> arrives as words, not
+            symbols.
+          </p>
+          <p className="demo-muted">
+            Fenced code stays quiet. Citations disappear. The argument remains.
+          </p>
+        </div>
+
+        <div className="demo-player">
+          <span className="demo-play">
+            <Play size={15} fill="currentColor" />
+          </span>
+          <span className="demo-wave">
+            {Array.from({ length: 34 }, (_, index) => (
+              <i
+                key={index}
+                style={{
+                  height: `${6 + ((index * 13) % 17)}px`,
+                  opacity: index > 11 && index < 21 ? 1 : 0.42,
+                }}
+              />
+            ))}
+          </span>
+          <span className="demo-time">2:14</span>
+        </div>
+      </div>
+
+      <span className="demo-chip demo-chip--math">
+        <Sigma size={13} />
+        LaTeX to words
+      </span>
+      <span className="demo-chip demo-chip--privacy">
+        <Lock size={13} />
+        Stays in this tab
+      </span>
+    </div>
+  );
+}
+
+export function Landing() {
+  const { theme, toggleTheme } = useTheme();
+
+  useEffect(() => {
+    const elements = Array.from(document.querySelectorAll<HTMLElement>('.reveal'));
+    if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+      for (const element of elements) element.classList.add('is-visible');
+      return;
+    }
+
+    const observer = new IntersectionObserver(
+      (entries) => {
+        for (const entry of entries) {
+          if (!entry.isIntersecting) continue;
+          entry.target.classList.add('is-visible');
+          observer.unobserve(entry.target);
+        }
+      },
+      { threshold: 0.12, rootMargin: '0px 0px -40px 0px' },
+    );
+
+    for (const element of elements) observer.observe(element);
+    return () => observer.disconnect();
+  }, []);
+
+  return (
+    <div className="landing">
+      <a className="skip-link" href="#main">
+        Skip to content
+      </a>
+
+      <header className="landing-nav">
+        <Link href="/" className="landing-brand">
+          <VoiceMark className="landing-brand__mark" />
+          <span className="landing-brand__copy">
+            <strong>Voice Pearl</strong>
+            <span>A local reading room</span>
+          </span>
+        </Link>
+
+        <nav className="landing-nav__links" aria-label="Main">
+          <a href="#how">How it works</a>
+          <a href="#privacy">Privacy</a>
+          <a href="#faq">FAQ</a>
+        </nav>
+
+        <div className="landing-nav__actions">
+          <a
+            className="landing-icon"
+            href={GITHUB_URL}
+            target="_blank"
+            rel="noreferrer"
+            aria-label="Voice Pearl on GitHub"
+            title="Voice Pearl on GitHub"
+          >
+            <GithubMark size={18} />
+          </a>
+          <button
+            type="button"
+            className="landing-icon"
+            onClick={toggleTheme}
+            aria-label={theme === 'light' ? 'Switch to dark theme' : 'Switch to light theme'}
+            title={theme === 'light' ? 'Dark theme' : 'Light theme'}
+          >
+            {theme === 'light' ? <Moon size={18} /> : <Sun size={18} />}
+          </button>
+          <Link href="/reader" className="button button--primary landing-nav__cta">
+            Open the reader
+            <ArrowRight size={16} />
+          </Link>
+        </div>
+      </header>
+
+      <main id="main">
+        <section className="hero">
+          <div className="hero__copy">
+            <span className="eyebrow">
+              <span className="eyebrow__dot" aria-hidden="true" />
+              A local reading room
+            </span>
+            <h1 className="hero__title">
+              Hear a hard page <span className="hero__title-accent">read clean.</span>
+            </h1>
+            <p className="hero__sub">
+              Voice Pearl turns plain text and Markdown into clear speech. Formulas
+              become words, markup falls away, and the document never leaves your
+              tab.
+            </p>
+            <div className="hero__actions">
+              <Link href="/reader" className="button button--primary button--large">
+                Open the reader
+                <ArrowRight size={18} />
+              </Link>
+              <a href="#how" className="button button--quiet button--large">
+                See how it works
+              </a>
+            </div>
+            <p className="hero__note">
+              Free and MIT licensed. No account, no upload, no API key.
+            </p>
+            <ul className="hero__proof" aria-label="At a glance">
+              <li>
+                <FileText size={14} aria-hidden="true" />
+                TXT and MD
+              </li>
+              <li>
+                <Volume2 size={14} aria-hidden="true" />
+                Browser voices
+              </li>
+              <li>
+                <ShieldCheck size={14} aria-hidden="true" />
+                No backend
+              </li>
+            </ul>
+          </div>
+
+          <HeroDemo />
+        </section>
+
+        <TaglineReveal />
+
+        <section className="section reveal" id="features">
+          <div className="section__head">
+            <span className="eyebrow">What it handles</span>
+            <h2 className="section__title">Built for pages that fight back.</h2>
+            <p className="section__sub">
+              The cleaner deals with the notation, so you can hear the argument.
+            </p>
+          </div>
+
+          <div className="feature-grid">
+            {features.map((feature) => {
+              const Icon = feature.icon;
+              return (
+                <article className="feature-card" key={feature.title}>
+                  <span className="feature-card__icon" aria-hidden="true">
+                    <Icon size={19} />
+                  </span>
+                  <h3>{feature.title}</h3>
+                  <p>{feature.copy}</p>
+                </article>
+              );
+            })}
+          </div>
+        </section>
+
+        <section className="section section--split reveal" id="how">
+          <div className="section__head section__head--sticky">
+            <span className="eyebrow">How it works</span>
+            <h2 className="section__title">Three steps, no setup.</h2>
+            <p className="section__sub">
+              No account, no install, no file sent to a server. The reader is a
+              page like any other.
+            </p>
+          </div>
+
+          <ol className="step-list">
+            {steps.map((step) => (
+              <li className="step" key={step.number}>
+                <span className="step__number">{step.number}</span>
+                <div className="step__copy">
+                  <h3>{step.title}</h3>
+                  <p>{step.copy}</p>
+                </div>
+              </li>
+            ))}
+          </ol>
+        </section>
+
+        <section className="privacy-band reveal" id="privacy">
+          <div className="privacy-band__inner">
+            <div className="privacy-band__head">
+              <span className="eyebrow eyebrow--light">
+                <Lock size={13} aria-hidden="true" />
+                Privacy, stated plainly
+              </span>
+              <h2 className="section__title">The document stays in the tab.</h2>
+              <p>
+                Voice Pearl is a static page. There is no server to receive your
+                file, no account to create, and no analytics script counting the
+                visit.
+              </p>
+            </div>
+
+            <ul className="privacy-list">
+              <li>
+                <Check size={15} aria-hidden="true" />
+                <span>
+                  <strong>Local by default.</strong> The cleaner runs in the
+                  browser. The document lives in sessionStorage and disappears when
+                  the tab closes.
+                </span>
+              </li>
+              <li>
+                <Check size={15} aria-hidden="true" />
+                <span>
+                  <strong>Text files only.</strong> .txt and .md are accepted. PDFs,
+                  images, and other formats are rejected before anything is read.
+                </span>
+              </li>
+              <li>
+                <Check size={15} aria-hidden="true" />
+                <span>
+                  <strong>Settings stay here.</strong> Voice, speed, theme, and
+                  clean-up choices live in local storage, not on a server.
+                </span>
+              </li>
+            </ul>
+
+            <aside className="privacy-caveat">
+              <span className="privacy-caveat__icon" aria-hidden="true">
+                <Cloud size={18} />
+              </span>
+              <div>
+                <h3>The honest caveat</h3>
+                <p>
+                  Some browser voices are cloud voices. When you choose one, the
+                  browser vendor may process the text. Dictation uses the browser
+                  speech service, which may also be in the cloud. Pick an on-device
+                  voice for fully local reading.
+                </p>
+              </div>
+            </aside>
+          </div>
+        </section>
+
+        <section className="section section--faq reveal" id="faq">
+          <div className="section__head">
+            <span className="eyebrow">Questions</span>
+            <h2 className="section__title">Questions worth asking.</h2>
+            <p className="section__sub">
+              The short answers. The reader shows the rest as you use it.
+            </p>
+          </div>
+
+          <div className="faq-list">
+            {faqs.map((faq) => (
+              <details className="faq" key={faq.question}>
+                <summary>
+                  <span>{faq.question}</span>
+                  <span className="faq__mark" aria-hidden="true" />
+                </summary>
+                <p>{faq.answer}</p>
+              </details>
+            ))}
+          </div>
+        </section>
+
+        <section className="final-cta reveal">
+          <span className="final-cta__mark" aria-hidden="true">
+            <VoiceMark />
+          </span>
+          <h2>Give the next long page a voice.</h2>
+          <p>
+            Open the reader, drop a .txt or .md file, and press play. Nothing to
+            install, nothing to sign.
+          </p>
+          <Link href="/reader" className="button button--primary button--large">
+            Open the reader
+            <ArrowRight size={18} />
+          </Link>
+        </section>
+      </main>
+
+      <footer className="landing-footer">
+        <div className="landing-footer__brand">
+          <VoiceMark className="landing-footer__mark" />
+          <div>
+            <strong>Voice Pearl</strong>
+            <span>Made by Sudipta Sanki</span>
+          </div>
+        </div>
+
+
+        <p className="landing-footer__note">
+          No accounts. No analytics. No document uploads.
+        </p>
+
+        <nav className="landing-footer__links" aria-label="Footer">
+          <Link href="/reader">Reader</Link>
+          <a href={GITHUB_URL} target="_blank" rel="noreferrer">
+            GitHub
+          </a>
+          <a href={`${GITHUB_URL}/blob/main/LICENSE`} target="_blank" rel="noreferrer">
+            MIT License
+          </a>
+          <a href="#privacy">Privacy</a>
+        </nav>
+      </footer>
+    </div>
+  );
+}

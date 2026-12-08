@@ -536,7 +536,7 @@ export function latexToSpeech(input: string, depth = 0): string {
 
   // Superscripts and subscripts.
   s = s.replace(/\^\s*\{\s*([^{}]*)\s*\}/g, (_match, exponent: string) => powerWords(exponent));
-  s = s.replace(/\^\s*([A-Za-z0-9+\-])/g, (_match, exponent: string) => powerWords(exponent));
+  s = s.replace(/\^\s*([A-Za-z0-9+-])/g, (_match, exponent: string) => powerWords(exponent));
   s = s.replace(/_\s*\{\s*([^{}]*)\s*\}/g, (_match, subscript: string) => subWords(subscript));
   s = s.replace(/_\s*([A-Za-z0-9])/g, (_match, subscript: string) => subWords(subscript));
 
@@ -842,7 +842,8 @@ function cleanSymbols(text: string, stats: CleanupStats, options: CleanupOptions
   const emojiCount = countEmoji(s);
   if (emojiCount > 0) {
     stats.emoji += emojiCount;
-    s = s.replace(/[\u{1f000}-\u{1faff}\u{2600}-\u{27bf}\u{fe0f}]/gu, ' ');
+    s = s.replace(/[\u{1f000}-\u{1faff}\u{2600}-\u{27bf}]/gu, ' ');
+    s = s.replace(/\ufe0f/g, '');
   }
 
   s = cleanPlainText(s);

@@ -1,8 +1,7 @@
-import { Check, ChevronRight, FileText, Lock, Minus, Volume2 } from 'lucide-react';
+import { Check, ChevronRight, Lock, Minus, Volume2 } from 'lucide-react';
 import { formatDuration } from '../lib/chunk';
 import type { CleanupOptions, CleanupStats } from '../lib/normalize';
 import { plural } from '../lib/plural';
-import type { SampleDocument } from '../lib/samples';
 
 interface SidebarProps {
   title: string;
@@ -16,8 +15,6 @@ interface SidebarProps {
   hasVoices: boolean;
   onOpenVoice: () => void;
   onOpenCleanup: () => void;
-  onSample: (sample: SampleDocument) => void;
-  samples: SampleDocument[];
   onHowItWorks: () => void;
 }
 
@@ -44,8 +41,6 @@ export function Sidebar({
   hasVoices,
   onOpenVoice,
   onOpenCleanup,
-  onSample,
-  samples,
   onHowItWorks,
 }: SidebarProps) {
   return (
@@ -104,30 +99,12 @@ export function Sidebar({
         </p>
       </section>
 
-      <section className="sidebar__section sidebar__section--samples">
-        <div className="sidebar__section-head">
-          <h3>Samples</h3>
-        </div>
-        <div className="sidebar__samples">
-          {samples.map((sample) => (
-            <button
-              type="button"
-              key={sample.id}
-              className="sidebar-sample"
-              onClick={() => onSample(sample)}
-            >
-              <FileText size={14} aria-hidden="true" />
-              <span>{sample.title}</span>
-            </button>
-          ))}
-        </div>
-      </section>
-
       <div className="sidebar__footer">
         <span>
           <Lock size={13} aria-hidden="true" />
-          No uploads, no accounts.
+          Nothing leaves this tab.
         </span>
+        <span className="sidebar__format">TXT and Markdown only</span>
         <button type="button" onClick={onHowItWorks}>
           How the cleaner works
         </button>

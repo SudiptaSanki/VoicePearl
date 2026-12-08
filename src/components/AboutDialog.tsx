@@ -5,6 +5,7 @@ import {
   Code2,
   Keyboard,
   Lock,
+  Mic,
   Sigma,
   Sparkles,
   Wand2,
@@ -49,7 +50,7 @@ export function AboutDialog({ supported, voiceCount, onClose, onOpenCleanup }: A
         </button>
 
         <header className="about-dialog__head">
-          <span className="panel-eyebrow">How this reader works</span>
+          <span className="panel-eyebrow">How Voice Pearl works</span>
           <h2 id="about-title">A voice that respects the notation.</h2>
           <p>
             Most readers stumble the moment a page contains a formula, a code block, or a citation.
@@ -90,13 +91,18 @@ export function AboutDialog({ supported, voiceCount, onClose, onOpenCleanup }: A
               </li>
               <li>
                 <Check size={13} aria-hidden="true" />
-                PDFs are parsed on your device by a lazily loaded worker.
+                Uploaded .txt and .md files are read on your device. Nothing is sent to a server.
               </li>
             </ul>
             <p className="about-caveat">
               <Cloud size={13} aria-hidden="true" />
               Some browser voices are cloud voices. When you pick one, the browser vendor may process
               the text. Pick an “On device” voice for fully local reading.
+            </p>
+            <p className="about-caveat">
+              <Mic size={13} aria-hidden="true" />
+              Dictation uses your browser's speech recognition. Chrome and Edge may send microphone
+              audio to their vendor's service. Voice Pearl does not record or store it.
             </p>
           </section>
 
@@ -105,7 +111,7 @@ export function AboutDialog({ supported, voiceCount, onClose, onOpenCleanup }: A
               <AlertTriangle size={15} aria-hidden="true" /> What it will not do
             </h3>
             <ul className="about-list about-list--plain">
-              <li>It will not read a scanned PDF with no selectable text.</li>
+              <li>It will not open PDFs, images, or scanned pages. Convert them to .txt or .md first.</li>
               <li>It will not clone a voice, record audio, or export an MP3.</li>
               <li>It will not pretend to understand your document.</li>
             </ul>

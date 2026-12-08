@@ -7,8 +7,7 @@ export function VoiceMark({ className = '' }: VoiceMarkProps) {
     <svg
       className={className}
       viewBox="0 0 32 32"
-      role="img"
-      aria-label="Voice"
+      aria-hidden="true"
       focusable="false"
     >
       <rect x="1" y="1" width="30" height="30" rx="9" fill="var(--accent)" />

@@ -73,9 +73,11 @@ function splitLong(segment: Segment, maxLength: number): Segment[] {
 /**
  * Split cleaned text into utterance-sized pieces. Short sentences are merged
  * so the voice keeps its rhythm; overlong sentences are broken at natural
- * pauses. This also avoids the long-utterance bug in several browsers.
+ * pauses. The 130 character ceiling matters: several browser voices go silent
+ * after roughly 15 seconds on a single utterance, which can swallow the rest
+ * of a paragraph. Short pieces keep every sentence audible.
  */
-export function chunkForSpeech(text: string, maxLength = 210): SpeechChunk[] {
+export function chunkForSpeech(text: string, maxLength = 130): SpeechChunk[] {
   if (!text.trim()) return [];
 
   const paragraphs: Segment[] = [];

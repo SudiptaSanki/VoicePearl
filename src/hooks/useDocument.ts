@@ -1,8 +1,6 @@
 import { useEffect, useState } from 'react';
-import { samples } from '../lib/samples';
 
 const DOCUMENT_KEY = 'voice.document.v1';
-const welcome = samples[0];
 
 interface StoredDocument {
   text: string;
@@ -22,12 +20,12 @@ function loadDocument(): StoredDocument {
   } catch {
     // A blocked session store simply means no restoration.
   }
-  return { text: welcome.text, sourceTitle: '' };
+  return { text: '', sourceTitle: '' };
 }
 
 /**
  * The document lives in sessionStorage, not localStorage. It survives a reload
- * in this tab, then disappears when the tab closes.
+ * in this tab, then disappears when the tab closes. A new tab starts empty.
  */
 export function useDocument() {
   const [initial] = useState(loadDocument);

@@ -3,6 +3,7 @@ import {
   AlertCircle,
   ChevronDown,
   Gauge,
+  Mic,
   Minus,
   Pause,
   Play,
@@ -62,6 +63,8 @@ interface ReadingBarProps {
   onOpenAppearance: () => void;
   onUpload: () => void;
   onClear: () => void;
+  dictating: boolean;
+  onDictate: () => void;
   voiceName: string;
   voiceLanguage: string;
   voiceLocal: boolean | null;
@@ -96,6 +99,8 @@ export function ReadingBar({
   onOpenAppearance,
   onUpload,
   onClear,
+  dictating,
+  onDictate,
   voiceName,
   voiceLanguage,
   voiceLocal,
@@ -215,6 +220,14 @@ export function ReadingBar({
           <div className="reading-bar__utility">
             <ToolButton label="Upload a document" onClick={onUpload}>
               <Upload size={17} />
+            </ToolButton>
+            <ToolButton
+              label={dictating ? 'Stop dictation' : 'Dictate'}
+              onClick={onDictate}
+              active={dictating}
+              className={dictating ? 'is-recording' : ''}
+            >
+              <Mic size={17} />
             </ToolButton>
             <ToolButton label="Clear the text" onClick={onClear}>
               <Trash2 size={17} />

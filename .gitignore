@@ -17,10 +17,7 @@ dist-ssr
 .env.*
 !.env.example
 
-# Legacy Python backend (not used by the reader)
-backend/venv/
-backend/.env
-backend/response.mp3
+# Python (the archived prototype is not part of the app)
 __pycache__/
 *.py[cod]
 

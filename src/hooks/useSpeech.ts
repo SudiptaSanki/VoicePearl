@@ -19,6 +19,18 @@ const EMPTY_SETTINGS: SpeakSettings = {
   lang: 'en-US',
 };
 
+/**
+ * Chrome's desktop speech engine goes silent after roughly 15 seconds with
+ * some voices. Chunks stay short, and a gentle pause/resume nudge keeps the
+ * engine awake on longer passages. Android turns pause() into cancel(), so the
+ * nudge is skipped there.
+ */
+const CHUNK_GAP_MS = 90;
+const START_GAP_MS = 60;
+const KEEP_ALIVE_MS = 10000;
+const isAndroid =
+  typeof navigator !== 'undefined' && /Android/i.test(navigator.userAgent);
+
 function speechErrorMessage(code: string): string {
   switch (code) {
     case 'not-allowed':
@@ -56,7 +68,12 @@ export function useSpeech() {
   const chunksRef = useRef<SpeechChunk[]>([]);
   const settingsRef = useRef<SpeakSettings>(EMPTY_SETTINGS);
   const runRef = useRef(0);
+  const tokenRef = useRef(0);
   const timerRef = useRef<number | null>(null);
+  const keepAliveRef = useRef<number | null>(null);
+  const watchdogRef = useRef<number | null>(null);
+  const utteranceRef = useRef<SpeechSynthesisUtterance | null>(null);
+  const recentUtterancesRef = useRef<SpeechSynthesisUtterance[]>([]);
   const speakIndexRef = useRef<(index: number, run: number) => void>(() => {});
 
   const updateStatus = useCallback((next: PlaybackStatus) => {
@@ -76,11 +93,59 @@ export function useSpeech() {
     }
   }, []);
 
+  const clearKeepAlive = useCallback(() => {
+    if (keepAliveRef.current !== null) {
+      window.clearInterval(keepAliveRef.current);
+      keepAliveRef.current = null;
+    }
+  }, []);
+
+  const clearWatchdog = useCallback(() => {
+    if (watchdogRef.current !== null) {
+      window.clearTimeout(watchdogRef.current);
+      watchdogRef.current = null;
+    }
+  }, []);
+
+  const clearAllTimers = useCallback(() => {
+    clearTimer();
+    clearKeepAlive();
+    clearWatchdog();
+  }, [clearKeepAlive, clearTimer, clearWatchdog]);
+
+  const startKeepAlive = useCallback(() => {
+    clearKeepAlive();
+    if (isAndroid) return;
+    keepAliveRef.current = window.setInterval(() => {
+      if (statusRef.current !== 'playing') return;
+      const synth = window.speechSynthesis;
+      if (!synth.speaking || synth.paused) return;
+      synth.pause();
+      synth.resume();
+    }, KEEP_ALIVE_MS);
+  }, [clearKeepAlive]);
+
+  const finishChunk = useCallback(
+    (index: number, run: number, token: number) => {
+      if (run !== runRef.current || token !== tokenRef.current) return;
+      tokenRef.current += 1;
+      clearKeepAlive();
+      clearWatchdog();
+      clearTimer();
+      timerRef.current = window.setTimeout(() => {
+        timerRef.current = null;
+        if (run === runRef.current) speakIndexRef.current(index + 1, run);
+      }, CHUNK_GAP_MS);
+    },
+    [clearKeepAlive, clearTimer, clearWatchdog],
+  );
+
   const speakIndex = useCallback(
     (index: number, run: number) => {
-      if (!supported) return;
+      if (!supported || run !== runRef.current) return;
       const chunks = chunksRef.current;
       if (index >= chunks.length) {
+        clearAllTimers();
         const last = Math.max(0, chunks.length - 1);
         updateStatus('idle');
         setFinished(true);
@@ -90,23 +155,41 @@ export function useSpeech() {
       }
 
       const settings = settingsRef.current;
-      const utterance = new SpeechSynthesisUtterance(chunks[index].text);
+      const chunk = chunks[index];
+      const utterance = new SpeechSynthesisUtterance(chunk.text);
       if (settings.voice) utterance.voice = settings.voice;
       utterance.lang = settings.voice?.lang || settings.lang || 'en-US';
       utterance.rate = settings.rate;
       utterance.pitch = settings.pitch;
       utterance.volume = settings.volume;
 
+      const token = tokenRef.current + 1;
+      tokenRef.current = token;
+
+      // Chrome has a long-standing bug where an utterance can be collected
+      // before it finishes, which skips its end event and the next passage.
+      utteranceRef.current = utterance;
+      recentUtterancesRef.current.push(utterance);
+      if (recentUtterancesRef.current.length > 8) recentUtterancesRef.current.shift();
+
+      let ended = false;
+      const complete = () => {
+        if (ended) return;
+        ended = true;
+        finishChunk(index, run, token);
+      };
+
       utterance.onstart = () => {
-        if (run !== runRef.current) return;
+        if (run !== runRef.current || token !== tokenRef.current) return;
         updateStatus('playing');
         updateChunk(index);
         setBoundarySeen(false);
         setCharIndex(0);
+        startKeepAlive();
       };
 
       utterance.onboundary = (event) => {
-        if (run !== runRef.current) return;
+        if (run !== runRef.current || token !== tokenRef.current) return;
         if (event.charIndex >= 0) {
           setBoundarySeen(true);
           setCharIndex(event.charIndex);
@@ -114,26 +197,73 @@ export function useSpeech() {
       };
 
       utterance.onend = () => {
-        if (run !== runRef.current) return;
-        speakIndexRef.current(index + 1, run);
+        if (run !== runRef.current || token !== tokenRef.current) return;
+        complete();
       };
 
       utterance.onerror = (event) => {
-        if (run !== runRef.current) return;
+        if (run !== runRef.current || token !== tokenRef.current) return;
         const code = String(event.error);
-        if (code === 'interrupted' || code === 'canceled') return;
+        if (code === 'interrupted' || code === 'canceled') {
+          // A cancel from this hook changes the token first, so reaching here
+          // means the engine dropped the utterance on its own. Move on instead
+          // of leaving the reader stuck on a silent passage.
+          complete();
+          return;
+        }
+        clearAllTimers();
         setError(speechErrorMessage(code));
         updateStatus('error');
       };
 
+      const rate = Math.max(0.5, settings.rate || 1);
+      const estimate = Math.min(
+        60000,
+        Math.max(7000, (chunk.text.length / 11) * 1000 / rate + 5000),
+      );
+
+      const armWatchdog = () => {
+        clearWatchdog();
+        watchdogRef.current = window.setTimeout(() => {
+          watchdogRef.current = null;
+          if (run !== runRef.current || token !== tokenRef.current) return;
+          const synth = window.speechSynthesis;
+          if (!synth.speaking) {
+            // The engine stopped without firing end. Move on rather than
+            // leaving the reader stuck on a silent passage.
+            complete();
+            return;
+          }
+          if (!synth.paused) {
+            synth.pause();
+            synth.resume();
+          }
+          armWatchdog();
+        }, estimate);
+      };
+      armWatchdog();
+
       try {
-        window.speechSynthesis.speak(utterance);
+        const synth = window.speechSynthesis;
+        // A cancel() can leave Chrome in a paused state. Clear it before the
+        // next utterance or the voice will queue in silence.
+        if (synth.paused) synth.resume();
+        synth.speak(utterance);
       } catch {
+        clearAllTimers();
         setError('This browser could not start the voice. Try another voice.');
         updateStatus('error');
       }
     },
-    [supported, updateChunk, updateStatus],
+    [
+      clearAllTimers,
+      clearWatchdog,
+      finishChunk,
+      startKeepAlive,
+      supported,
+      updateChunk,
+      updateStatus,
+    ],
   );
 
   useEffect(() => {
@@ -153,8 +283,10 @@ export function useSpeech() {
       const clamped = Math.max(0, Math.min(chunks.length - 1, index));
       const run = runRef.current + 1;
       runRef.current = run;
-      clearTimer();
+      tokenRef.current += 1;
+      clearAllTimers();
       window.speechSynthesis.cancel();
+      window.speechSynthesis.resume();
       setError(null);
       setFinished(false);
       setBoundarySeen(false);
@@ -166,9 +298,9 @@ export function useSpeech() {
       timerRef.current = window.setTimeout(() => {
         timerRef.current = null;
         if (run === runRef.current) speakIndexRef.current(clamped, run);
-      }, 70);
+      }, START_GAP_MS);
     },
-    [clearTimer, supported, updateChunk, updateStatus],
+    [clearAllTimers, supported, updateChunk, updateStatus],
   );
 
   const play = useCallback(
@@ -198,7 +330,8 @@ export function useSpeech() {
 
   const stop = useCallback(() => {
     runRef.current += 1;
-    clearTimer();
+    tokenRef.current += 1;
+    clearAllTimers();
     if (supported) window.speechSynthesis.cancel();
     setError(null);
     setFinished(false);
@@ -206,7 +339,7 @@ export function useSpeech() {
     setCharIndex(0);
     updateChunk(0);
     updateStatus('idle');
-  }, [clearTimer, supported, updateChunk, updateStatus]);
+  }, [clearAllTimers, supported, updateChunk, updateStatus]);
 
   /**
    * Cancel the current utterance but keep the passage position, so a voice
@@ -214,12 +347,13 @@ export function useSpeech() {
    */
   const halt = useCallback(() => {
     runRef.current += 1;
-    clearTimer();
+    tokenRef.current += 1;
+    clearAllTimers();
     if (supported) window.speechSynthesis.cancel();
     setError(null);
     setBoundarySeen(false);
     updateStatus('idle');
-  }, [clearTimer, supported, updateStatus]);
+  }, [clearAllTimers, supported, updateStatus]);
 
   /**
    * Settings apply to the next utterance. This lets a rate or voice change take
@@ -245,10 +379,11 @@ export function useSpeech() {
   useEffect(() => {
     return () => {
       runRef.current += 1;
-      if (timerRef.current !== null) window.clearTimeout(timerRef.current);
+      tokenRef.current += 1;
+      clearAllTimers();
       if (supported) window.speechSynthesis.cancel();
     };
-  }, [supported]);
+  }, [clearAllTimers, supported]);
 
   return {
     supported,
