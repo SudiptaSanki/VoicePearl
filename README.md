@@ -7,6 +7,8 @@ browser voice sees them.
 
 No account, no backend, no API key, no document upload.
 
+**Live:** [voicepearl.vercel.app](https://voicepearl.vercel.app)
+
 - **Landing page:** `/`
 - **Reader:** `/reader`
 
@@ -116,8 +118,8 @@ npm i -g vercel
 vercel --prod
 ```
 
-Or import [the GitHub repository](https://github.com/SudiptaSanki/VoicePearl) in
-the Vercel dashboard. Every push to `main` redeploys automatically.
+The [GitHub repository](https://github.com/SudiptaSanki/VoicePearl) is already
+connected to Vercel, so every push to `main` redeploys automatically.
 
 ## The old backend
 
