@@ -24,6 +24,13 @@ const EMPTY_SETTINGS: SpeakSettings = {
  * some voices. Chunks stay short, and a gentle pause/resume nudge keeps the
  * engine awake on longer passages. Android turns pause() into cancel(), so the
  * nudge is skipped there.
+ *
+ * Pausing never uses the engine's own pause(): support is uneven (some
+ * engines turn it into a cancel that fires end events, which the watchdog
+ * then "recovers" from by playing the next chunk). Instead pause cancels the
+ * utterance, remembers the word it stopped on, and clears every timer, so
+ * nothing can restart the voice until the reader presses play again. Resume
+ * speaks the rest of that chunk from the remembered word.
  */
 const CHUNK_GAP_MS = 90;
 const START_GAP_MS = 60;
@@ -65,6 +72,8 @@ export function useSpeech() {
 
   const statusRef = useRef<PlaybackStatus>('idle');
   const chunkIndexRef = useRef(0);
+  const charIndexRef = useRef(0);
+  const resumeOffsetRef = useRef(0);
   const chunksRef = useRef<SpeechChunk[]>([]);
   const settingsRef = useRef<SpeakSettings>(EMPTY_SETTINGS);
   const runRef = useRef(0);
@@ -74,7 +83,7 @@ export function useSpeech() {
   const watchdogRef = useRef<number | null>(null);
   const utteranceRef = useRef<SpeechSynthesisUtterance | null>(null);
   const recentUtterancesRef = useRef<SpeechSynthesisUtterance[]>([]);
-  const speakIndexRef = useRef<(index: number, run: number) => void>(() => {});
+  const speakIndexRef = useRef<(index: number, run: number, offset?: number) => void>(() => {});
 
   const updateStatus = useCallback((next: PlaybackStatus) => {
     statusRef.current = next;
@@ -134,15 +143,18 @@ export function useSpeech() {
       clearTimer();
       timerRef.current = window.setTimeout(() => {
         timerRef.current = null;
-        if (run === runRef.current) speakIndexRef.current(index + 1, run);
+        if (run === runRef.current && statusRef.current !== 'paused') {
+          speakIndexRef.current(index + 1, run);
+        }
       }, CHUNK_GAP_MS);
     },
     [clearKeepAlive, clearTimer, clearWatchdog],
   );
 
   const speakIndex = useCallback(
-    (index: number, run: number) => {
+    (index: number, run: number, offset = 0) => {
       if (!supported || run !== runRef.current) return;
+      if (statusRef.current === 'paused') return;
       const chunks = chunksRef.current;
       if (index >= chunks.length) {
         clearAllTimers();
@@ -156,7 +168,8 @@ export function useSpeech() {
 
       const settings = settingsRef.current;
       const chunk = chunks[index];
-      const utterance = new SpeechSynthesisUtterance(chunk.text);
+      const spokenText = offset > 0 ? chunk.text.slice(offset) : chunk.text;
+      const utterance = new SpeechSynthesisUtterance(spokenText);
       if (settings.voice) utterance.voice = settings.voice;
       utterance.lang = settings.voice?.lang || settings.lang || 'en-US';
       utterance.rate = settings.rate;
@@ -184,15 +197,18 @@ export function useSpeech() {
         updateStatus('playing');
         updateChunk(index);
         setBoundarySeen(false);
-        setCharIndex(0);
+        charIndexRef.current = offset;
+        setCharIndex(offset);
         startKeepAlive();
       };
 
       utterance.onboundary = (event) => {
         if (run !== runRef.current || token !== tokenRef.current) return;
         if (event.charIndex >= 0) {
+          const at = offset + event.charIndex;
           setBoundarySeen(true);
-          setCharIndex(event.charIndex);
+          charIndexRef.current = at;
+          setCharIndex(at);
         }
       };
 
@@ -219,7 +235,7 @@ export function useSpeech() {
       const rate = Math.max(0.5, settings.rate || 1);
       const estimate = Math.min(
         60000,
-        Math.max(7000, (chunk.text.length / 11) * 1000 / rate + 5000),
+        Math.max(7000, (spokenText.length / 11) * 1000 / rate + 5000),
       );
 
       const armWatchdog = () => {
@@ -227,6 +243,7 @@ export function useSpeech() {
         watchdogRef.current = window.setTimeout(() => {
           watchdogRef.current = null;
           if (run !== runRef.current || token !== tokenRef.current) return;
+          if (statusRef.current !== 'playing') return;
           const synth = window.speechSynthesis;
           if (!synth.speaking) {
             // The engine stopped without firing end. Move on rather than
@@ -271,7 +288,7 @@ export function useSpeech() {
   }, [speakIndex]);
 
   const startAt = useCallback(
-    (index: number) => {
+    (index: number, offset = 0) => {
       if (!supported) {
         setError('This browser does not support the Web Speech API. Try Chrome, Edge, or Safari.');
         updateStatus('error');
@@ -281,23 +298,27 @@ export function useSpeech() {
       if (chunks.length === 0) return;
 
       const clamped = Math.max(0, Math.min(chunks.length - 1, index));
+      const safeOffset =
+        offset > 0 && offset < chunks[clamped].text.length ? offset : 0;
       const run = runRef.current + 1;
       runRef.current = run;
       tokenRef.current += 1;
       clearAllTimers();
       window.speechSynthesis.cancel();
       window.speechSynthesis.resume();
+      resumeOffsetRef.current = 0;
       setError(null);
       setFinished(false);
       setBoundarySeen(false);
-      setCharIndex(0);
+      charIndexRef.current = safeOffset;
+      setCharIndex(safeOffset);
       updateChunk(clamped);
       updateStatus('playing');
 
       // A short gap after cancel() keeps Chrome from swallowing the first word.
       timerRef.current = window.setTimeout(() => {
         timerRef.current = null;
-        if (run === runRef.current) speakIndexRef.current(clamped, run);
+        if (run === runRef.current) speakIndexRef.current(clamped, run, safeOffset);
       }, START_GAP_MS);
     },
     [clearAllTimers, supported, updateChunk, updateStatus],
@@ -314,25 +335,35 @@ export function useSpeech() {
 
   const pause = useCallback(() => {
     if (!supported || statusRef.current !== 'playing') return;
-    window.speechSynthesis.pause();
+    // Remember the word being spoken, backtracked to its start so resume
+    // repeats at most that one word.
+    const chunk = chunksRef.current[chunkIndexRef.current];
+    let offset = 0;
+    if (chunk && charIndexRef.current > 0 && charIndexRef.current < chunk.text.length) {
+      const cut = chunk.text.lastIndexOf(' ', charIndexRef.current);
+      offset = cut > 0 ? cut + 1 : 0;
+    }
+    resumeOffsetRef.current = offset;
+    // Invalidate the live utterance and stop every timer before cancelling,
+    // so its end/error events and the watchdog cannot advance playback.
+    tokenRef.current += 1;
+    clearAllTimers();
+    window.speechSynthesis.cancel();
     updateStatus('paused');
-  }, [supported, updateStatus]);
+  }, [clearAllTimers, supported, updateStatus]);
 
   const resume = useCallback(() => {
     if (!supported || statusRef.current !== 'paused') return;
-    if (window.speechSynthesis.paused) {
-      window.speechSynthesis.resume();
-      updateStatus('playing');
-    } else {
-      startAt(chunkIndexRef.current);
-    }
-  }, [startAt, supported, updateStatus]);
+    startAt(chunkIndexRef.current, resumeOffsetRef.current);
+  }, [startAt, supported]);
 
   const stop = useCallback(() => {
     runRef.current += 1;
     tokenRef.current += 1;
     clearAllTimers();
     if (supported) window.speechSynthesis.cancel();
+    resumeOffsetRef.current = 0;
+    charIndexRef.current = 0;
     setError(null);
     setFinished(false);
     setBoundarySeen(false);
@@ -350,6 +381,7 @@ export function useSpeech() {
     tokenRef.current += 1;
     clearAllTimers();
     if (supported) window.speechSynthesis.cancel();
+    resumeOffsetRef.current = 0;
     setError(null);
     setBoundarySeen(false);
     updateStatus('idle');

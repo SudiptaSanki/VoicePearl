@@ -61,8 +61,8 @@ function ReaderPage() {
   const { text, setText, sourceTitle, setSourceTitle } = useDocument();
   const { theme, setTheme, toggleTheme } = useTheme();
 
-  // v2 starts everyone in the editor, where the drop target lives. The old v1
-  // key may hold "read" from a version that opened on a sample.
+  // The reader opens in the editor. An empty page stays in the editor even
+  // if an older session left the view on "read".
   const [view, setView] = useStoredState<ViewMode>('voice.view.v2', 'edit');
   const [options, setOptions] = useStoredState<CleanupOptions>(
     'voice.cleanup.v1',
@@ -565,6 +565,7 @@ function ReaderPage() {
   const voiceName = voice ? shortVoiceName(voice.name) : 'Automatic voice';
   const voiceLanguage = voice ? languageName(voice.lang) : 'Browser default';
   const voiceLocal = voice ? voice.localService : null;
+  const shownView: ViewMode = text.trim() ? view : 'edit';
 
   return (
     <div className="app-shell">
@@ -617,7 +618,7 @@ function ReaderPage() {
       ) : null}
 
       <ReadingBar
-        view={view}
+        view={shownView}
         onViewChange={handleViewChange}
         supported={supported}
         status={status}
@@ -665,11 +666,12 @@ function ReaderPage() {
           hasVoices={voices.length > 0}
           onOpenVoice={() => openPanel('voice')}
           onOpenCleanup={() => openPanel('cleanup')}
+          onOptionChange={setOption}
           onHowItWorks={openAbout}
         />
 
         <Reader
-          view={view}
+          view={shownView}
           text={text}
           onChange={handleTextChange}
           cleanedText={body}
@@ -689,7 +691,6 @@ function ReaderPage() {
           onReadFrom={playFrom}
           onEnableCode={() => setOption('readCode', true)}
           onEnableMath={() => setOption('readMath', true)}
-          onEdit={() => setView('edit')}
           onSample={handleSample}
           samples={samples}
           showSamples={showSamples}

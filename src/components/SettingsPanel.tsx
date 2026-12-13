@@ -186,7 +186,9 @@ function VoiceTab({
           </span>
           <span className="voice-row__copy">
             <span className="voice-row__name">Automatic</span>
-            <span className="voice-row__meta">Let the browser choose its default voice</span>
+            <span className="voice-row__meta">
+              Pick the most natural English voice available here
+            </span>
           </span>
           {voiceURI === '' ? <Check size={16} className="voice-row__check" /> : null}
         </button>

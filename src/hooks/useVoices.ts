@@ -25,16 +25,47 @@ export function shortVoiceName(name: string): string {
     .trim();
 }
 
+/**
+ * Score an English voice for the Automatic default. Legacy desktop voices
+ * (Microsoft David/Zira, Alex) are perfectly intelligible but sound robotic,
+ * so the natural/neural online voices most builds of Chrome and Edge now
+ * ship are preferred when they exist. A local voice still wins ties, and
+ * when nothing better is installed the old default is picked as before.
+ */
+function voiceScore(voice: SpeechSynthesisVoice): number {
+  const lang = voice.lang.toLowerCase();
+  const name = voice.name.toLowerCase();
+  let score = 0;
+
+  if (lang === 'en-us') score += 40;
+  else if (lang.startsWith('en-us')) score += 30;
+  else if (lang === 'en-gb') score += 25;
+  else if (lang.startsWith('en')) score += 15;
+
+  if (/natural|neural/.test(name)) score += 100;
+  if (/premium|enhanced|clarity/.test(name)) score += 80;
+  if (/\bonline\b/.test(name)) score += 20;
+  if (/google/.test(name)) score += 35;
+  if (/samantha|aria|jenny|sonia|ryan|ava|allison|karen|kate|serena|fiona|veena/.test(name)) {
+    score += 25;
+  }
+  if (/david|zira|alex|fred|daniel|susan/.test(name) && !/natural|neural/.test(name)) {
+    score -= 40;
+  }
+
+  if (voice.default) score += 10;
+  if (voice.localService) score += 5;
+  return score;
+}
+
 export function pickDefaultVoice(voices: SpeechSynthesisVoice[]): SpeechSynthesisVoice | undefined {
   const english = voices.filter((voice) => voice.lang.toLowerCase().startsWith('en'));
-  return (
-    english.find((voice) => voice.default && voice.localService) ??
-    english.find((voice) => voice.localService && voice.lang.toLowerCase() === 'en-us') ??
-    english.find((voice) => voice.localService) ??
-    english.find((voice) => voice.default) ??
-    english[0] ??
-    voices[0]
-  );
+  if (english.length === 0) return voices[0];
+
+  return [...english].sort((a, b) => {
+    const diff = voiceScore(b) - voiceScore(a);
+    return diff !== 0 ? diff : a.name.localeCompare(b.name);
+  })[0];
 }
 
 export function useVoices() {

@@ -15,16 +15,35 @@ interface SidebarProps {
   hasVoices: boolean;
   onOpenVoice: () => void;
   onOpenCleanup: () => void;
+  onOptionChange: (key: keyof CleanupOptions, value: boolean) => void;
   onHowItWorks: () => void;
 }
 
-function FilterRow({ enabled, label }: { enabled: boolean; label: string }) {
+function FilterRow({
+  enabled,
+  label,
+  onToggle,
+}: {
+  enabled: boolean;
+  label: string;
+  onToggle: () => void;
+}) {
   return (
-    <li className={enabled ? 'is-on' : 'is-off'}>
-      <span className="filter-row__mark" aria-hidden="true">
-        {enabled ? <Check size={12} /> : <Minus size={12} />}
-      </span>
-      <span>{label}</span>
+    <li>
+      <button
+        type="button"
+        className={`filter-row ${enabled ? 'is-on' : 'is-off'}`}
+        role="switch"
+        aria-checked={enabled}
+        aria-label={label}
+        title={enabled ? `Turn ${label.toLowerCase()} off` : `Turn ${label.toLowerCase()} on`}
+        onClick={onToggle}
+      >
+        <span className="filter-row__mark" aria-hidden="true">
+          {enabled ? <Check size={12} /> : <Minus size={12} />}
+        </span>
+        <span>{label}</span>
+      </button>
     </li>
   );
 }
@@ -41,6 +60,7 @@ export function Sidebar({
   hasVoices,
   onOpenVoice,
   onOpenCleanup,
+  onOptionChange,
   onHowItWorks,
 }: SidebarProps) {
   return (
@@ -78,20 +98,52 @@ export function Sidebar({
           </button>
         </div>
         <ul className="filter-list">
-          <FilterRow enabled={options.readMath} label="Read math" />
-          <FilterRow enabled={options.stripMarkdown} label="Strip markdown" />
-          <FilterRow enabled={options.readCode} label={options.readCode ? 'Read code' : 'Skip code'} />
-          <FilterRow enabled={options.readUrls} label={options.readUrls ? 'Read links' : 'Skip links'} />
-          <FilterRow enabled={options.expandAbbreviations} label="Expand short forms" />
+          <FilterRow
+            enabled={options.readMath}
+            label="Read math"
+            onToggle={() => onOptionChange('readMath', !options.readMath)}
+          />
+          <FilterRow
+            enabled={options.stripMarkdown}
+            label="Strip markdown"
+            onToggle={() => onOptionChange('stripMarkdown', !options.stripMarkdown)}
+          />
+          <FilterRow
+            enabled={options.readCode}
+            label="Read code"
+            onToggle={() => onOptionChange('readCode', !options.readCode)}
+          />
+          <FilterRow
+            enabled={options.readUrls}
+            label="Read links"
+            onToggle={() => onOptionChange('readUrls', !options.readUrls)}
+          />
+          <FilterRow
+            enabled={options.expandAbbreviations}
+            label="Expand short forms"
+            onToggle={() =>
+              onOptionChange('expandAbbreviations', !options.expandAbbreviations)
+            }
+          />
         </ul>
         <p className="sidebar__filter-note">
           {stats.math > 0 || stats.codeBlocks > 0 || stats.links > 0
             ? [
-                stats.math > 0 ? `${plural(stats.math, 'equation')} converted` : '',
-                stats.codeBlocks > 0
-                  ? `${plural(stats.codeBlocks, 'code block')} skipped`
+                stats.math > 0
+                  ? options.readMath
+                    ? `${plural(stats.math, 'equation')} converted`
+                    : `${plural(stats.math, 'equation')} removed`
                   : '',
-                stats.links > 0 ? `${plural(stats.links, 'link')} skipped` : '',
+                stats.codeBlocks > 0
+                  ? options.readCode
+                    ? `${plural(stats.codeBlocks, 'code block')} read`
+                    : `${plural(stats.codeBlocks, 'code block')} skipped`
+                  : '',
+                stats.links > 0
+                  ? options.readUrls
+                    ? `${plural(stats.links, 'link')} named`
+                    : `${plural(stats.links, 'link')} skipped`
+                  : '',
               ]
                 .filter(Boolean)
                 .join(' · ')
