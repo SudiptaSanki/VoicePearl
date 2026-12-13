@@ -61,10 +61,10 @@ interface ReaderProps {
   onScan: () => void;
   onSummarize: () => void;
   dragActive: boolean;
-  onDrop: (event: DragEvent<HTMLDivElement>) => void;
-  onDragOver: (event: DragEvent<HTMLDivElement>) => void;
-  onDragLeave: (event: DragEvent<HTMLDivElement>) => void;
-  onDragEnter: (event: DragEvent<HTMLDivElement>) => void;
+  onDrop: (event: DragEvent<HTMLElement>) => void;
+  onDragOver: (event: DragEvent<HTMLElement>) => void;
+  onDragLeave: (event: DragEvent<HTMLElement>) => void;
+  onDragEnter: (event: DragEvent<HTMLElement>) => void;
   textareaRef: RefObject<HTMLTextAreaElement | null>;
 }
 
@@ -209,15 +209,15 @@ export function Reader({
   };
 
   return (
-    <section className="reader" aria-label="Reader">
-      <div
-        className="reader__scroll"
-        ref={scrollRef}
-        onDrop={onDrop}
-        onDragOver={onDragOver}
-        onDragLeave={onDragLeave}
-        onDragEnter={onDragEnter}
-      >
+    <section
+      className="reader"
+      aria-label="Reader"
+      onDrop={onDrop}
+      onDragOver={onDragOver}
+      onDragLeave={onDragLeave}
+      onDragEnter={onDragEnter}
+    >
+      <div className="reader__scroll" ref={scrollRef}>
         <article
           className={`paper ${view === 'read' ? 'paper--reading' : ''}`}
           style={

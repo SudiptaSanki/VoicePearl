@@ -105,7 +105,6 @@ function ReaderPage() {
   const [showSamples, setShowSamples] = useState(false);
 
   const toastTimer = useRef<number | null>(null);
-  const dragDepth = useRef(0);
   const textareaRef = useRef<HTMLTextAreaElement>(null);
   const fileInputRef = useRef<HTMLInputElement>(null);
   const ocrInputRef = useRef<HTMLInputElement>(null);
@@ -598,27 +597,44 @@ function ReaderPage() {
     [loadFile],
   );
 
-  const handleDragEnter = useCallback((event: DragEvent<HTMLDivElement>) => {
+  // Only file drags light up the drop zone; with a flicker-free zone the
+  // overlay, the section handlers, and native text drops into the editor
+  // never fight each other. dragover re-asserts the active state (React
+  // bails out when nothing changed) so moving between child elements
+  // cannot clear it, and dragleave only clears when the pointer truly
+  // leaves the section. A window-level reset covers drags cancelled with
+  // Esc or released outside the window.
+  useEffect(() => {
+    const reset = () => setDragActive(false);
+    window.addEventListener('dragend', reset);
+    window.addEventListener('drop', reset);
+    return () => {
+      window.removeEventListener('dragend', reset);
+      window.removeEventListener('drop', reset);
+    };
+  }, []);
+
+  const handleDragEnter = useCallback((event: DragEvent<HTMLElement>) => {
+    if (!event.dataTransfer?.types.includes('Files')) return;
     event.preventDefault();
-    dragDepth.current += 1;
     setDragActive(true);
   }, []);
 
-  const handleDragOver = useCallback((event: DragEvent<HTMLDivElement>) => {
+  const handleDragOver = useCallback((event: DragEvent<HTMLElement>) => {
+    if (!event.dataTransfer?.types.includes('Files')) return;
     event.preventDefault();
-    if (event.dataTransfer) event.dataTransfer.dropEffect = 'copy';
+    event.dataTransfer.dropEffect = 'copy';
+    setDragActive(true);
   }, []);
 
-  const handleDragLeave = useCallback((event: DragEvent<HTMLDivElement>) => {
-    event.preventDefault();
-    dragDepth.current = Math.max(0, dragDepth.current - 1);
-    if (dragDepth.current === 0) setDragActive(false);
+  const handleDragLeave = useCallback((event: DragEvent<HTMLElement>) => {
+    const next = event.relatedTarget as Node | null;
+    if (!next || !event.currentTarget.contains(next)) setDragActive(false);
   }, []);
 
   const handleDrop = useCallback(
-    (event: DragEvent<HTMLDivElement>) => {
+    (event: DragEvent<HTMLElement>) => {
       event.preventDefault();
-      dragDepth.current = 0;
       setDragActive(false);
       const file = event.dataTransfer.files?.[0];
       if (!file) return;

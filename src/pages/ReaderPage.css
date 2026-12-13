@@ -1503,6 +1503,9 @@
   inset: 4px 4px 26px;
   z-index: 10;
   display: grid;
+  /* Drag events must pass through to the reader below. Without this the
+     overlay steals dragenter/dragleave from the drop zone and flickers. */
+  pointer-events: none;
   border: 3px dashed var(--accent);
   border-radius: 14px;
   background: color-mix(in srgb, var(--surface) 88%, transparent);
