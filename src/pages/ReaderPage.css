@@ -818,6 +818,50 @@
   line-height: 1.5;
 }
 
+.sidebar-summary {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  padding: 10px 12px;
+  border: 1.5px solid var(--line-strong);
+  border-radius: 9px;
+  background: var(--surface);
+  box-shadow: 2px 2px 0 var(--line-strong);
+  color: var(--ink);
+  font-size: 12.5px;
+  font-weight: 600;
+  text-align: left;
+  transition: background-color 0.15s ease, transform 0.15s ease, box-shadow 0.15s ease;
+}
+
+.sidebar-summary:hover:not(:disabled) {
+  background: var(--surface-2);
+  box-shadow: 3px 3px 0 var(--line-strong);
+  transform: translate(-1px, -1px);
+}
+
+.sidebar-summary:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+
+.sidebar-summary svg:last-child {
+  margin-left: auto;
+  color: var(--ink-mute);
+}
+
+.sidebar-summary__icon {
+  display: grid;
+  width: 26px;
+  height: 26px;
+  flex: 0 0 auto;
+  place-items: center;
+  border: 1.5px solid var(--line-strong);
+  border-radius: 6px;
+  background: var(--highlight);
+  color: var(--highlight-ink);
+}
+
 .sidebar__samples {
   display: flex;
   flex-direction: column;
@@ -2347,6 +2391,76 @@
   color: var(--ink-soft);
   font-size: 13px;
   line-height: 1.65;
+}
+
+.summary-section {
+  margin-top: 22px;
+}
+
+.summary-section h3 {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  font-family: var(--font-display);
+  font-size: 16px;
+  font-weight: 700;
+  letter-spacing: -0.02em;
+}
+
+.summary-list {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin: 10px 0 0;
+  padding-left: 20px;
+  color: var(--ink-soft);
+  font-family: var(--font-read);
+  font-size: 14.5px;
+  line-height: 1.65;
+}
+
+.summary-list li::marker {
+  color: var(--accent);
+  font-weight: 700;
+}
+
+.summary-empty {
+  margin-top: 8px;
+  color: var(--ink-mute);
+  font-size: 13px;
+}
+
+.term-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 7px;
+  margin-top: 10px;
+}
+
+.term-chip {
+  padding: 4px 10px;
+  border: 1.5px solid var(--line-strong);
+  border-radius: 999px;
+  background: var(--surface-2);
+  box-shadow: 2px 2px 0 var(--line-strong);
+  color: var(--ink);
+  font-size: 12px;
+  font-weight: 550;
+}
+
+.summary-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+  margin-top: 26px;
+  padding-top: 18px;
+  border-top: 2px solid var(--line-strong);
+}
+
+.summary-copy-error {
+  color: var(--danger);
+  font-size: 12px;
 }
 
 .about-steps {

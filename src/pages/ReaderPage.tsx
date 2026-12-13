@@ -8,6 +8,7 @@ import { Link } from '../components/Link';
 import { Reader } from '../components/Reader';
 import { ReadingBar } from '../components/ReadingBar';
 import { SettingsPanel } from '../components/SettingsPanel';
+import { SummaryDialog } from '../components/SummaryDialog';
 import { Sidebar } from '../components/Sidebar';
 import { VoiceMark } from '../components/VoiceMark';
 import { useDictation } from '../hooks/useDictation';
@@ -18,6 +19,9 @@ import { useTheme } from '../hooks/useTheme';
 import { useVoices, languageName, pickDefaultVoice, shortVoiceName } from '../hooks/useVoices';
 import { chunkForSpeech, countWords, estimateSeconds, formatDuration } from '../lib/chunk';
 import { acceptedFileTypes, fileTitle, readDocumentFile } from '../lib/files';
+import { exportTextToMp3, kokoroVoiceFor } from '../lib/mp3';
+import { recogniseImage } from '../lib/ocr';
+import { summarizePage, summaryToText } from '../lib/summary';
 import {
   defaultCleanupOptions,
   normalizeText,
@@ -64,9 +68,14 @@ function ReaderPage() {
   // The reader opens in the editor. An empty page stays in the editor even
   // if an older session left the view on "read".
   const [view, setView] = useStoredState<ViewMode>('voice.view.v2', 'edit');
-  const [options, setOptions] = useStoredState<CleanupOptions>(
+  const [storedOptions, setStoredOptions] = useStoredState<CleanupOptions>(
     'voice.cleanup.v1',
     defaultCleanupOptions,
+  );
+  // Settings saved by an older version may not know newer keys yet.
+  const options = useMemo(
+    () => ({ ...defaultCleanupOptions, ...storedOptions }),
+    [storedOptions],
   );
   const [voiceURI, setVoiceURI] = useStoredState<string>('voice.voiceURI.v1', '');
   const [speechPrefs, setSpeechPrefs] = useStoredState<SpeechPrefs>('voice.speech.v2', {
@@ -87,8 +96,11 @@ function ReaderPage() {
 
   const [panel, setPanel] = useState<PanelTab | null>(null);
   const [aboutOpen, setAboutOpen] = useState(false);
+  const [summaryOpen, setSummaryOpen] = useState(false);
   const [toast, setToast] = useState<ToastMessage | null>(null);
   const [busyFile, setBusyFile] = useState(false);
+  const [busyLabel, setBusyLabel] = useState('');
+  const [exportingMp3, setExportingMp3] = useState(false);
   const [dragActive, setDragActive] = useState(false);
   const [showSamples, setShowSamples] = useState(false);
 
@@ -96,6 +108,7 @@ function ReaderPage() {
   const dragDepth = useRef(0);
   const textareaRef = useRef<HTMLTextAreaElement>(null);
   const fileInputRef = useRef<HTMLInputElement>(null);
+  const ocrInputRef = useRef<HTMLInputElement>(null);
   const pendingCaretRef = useRef<number | null>(null);
 
   const notify = useCallback((message: string, tone: ToastTone = 'ok') => {
@@ -161,13 +174,13 @@ function ReaderPage() {
   }, [text]);
 
   useEffect(() => {
-    if (!panel && !aboutOpen) return;
+    if (!panel && !aboutOpen && !summaryOpen) return;
     const previous = document.body.style.overflow;
     document.body.style.overflow = 'hidden';
     return () => {
       document.body.style.overflow = previous;
     };
-  }, [aboutOpen, panel]);
+  }, [aboutOpen, panel, summaryOpen]);
 
   const voice = useMemo(() => {
     if (voiceURI) {
@@ -344,14 +357,14 @@ function ReaderPage() {
 
   const setOption = useCallback(
     (key: keyof CleanupOptions, value: boolean) => {
-      setOptions((current) => ({ ...current, [key]: value }));
+      setStoredOptions((current) => ({ ...defaultCleanupOptions, ...current, [key]: value }));
     },
-    [setOptions],
+    [setStoredOptions],
   );
 
   const resetOptions = useCallback(() => {
-    setOptions(defaultCleanupOptions);
-  }, [setOptions]);
+    setStoredOptions(defaultCleanupOptions);
+  }, [setStoredOptions]);
 
   const handleTextChange = useCallback(
     (value: string) => {
@@ -461,6 +474,7 @@ function ReaderPage() {
         notify(message, 'error');
       } finally {
         setBusyFile(false);
+        setBusyLabel('');
       }
     },
     [notify, setSourceTitle, setText, setView, stop, stopDictation],
@@ -469,6 +483,111 @@ function ReaderPage() {
   const openFilePicker = useCallback(() => {
     fileInputRef.current?.click();
   }, []);
+
+  const scanFiles = useCallback(
+    async (files: File[]) => {
+      if (files.length === 0) return;
+      stopDictation();
+      stop();
+      setBusyFile(true);
+      const pages: string[] = [];
+      const failed: string[] = [];
+      try {
+        for (let index = 0; index < files.length; index += 1) {
+          const file = files[index];
+          setBusyLabel(
+            files.length > 1
+              ? `Scanning page ${index + 1} of ${files.length}…`
+              : 'Scanning page…',
+          );
+          try {
+            const scanned = await recogniseImage(file, (percent) => {
+              setBusyLabel(
+                files.length > 1
+                  ? `Scanning page ${index + 1} of ${files.length}… ${percent}%`
+                  : `Scanning page… ${percent}%`,
+              );
+            });
+            if (scanned.trim()) pages.push(scanned.trim());
+            else failed.push(file.name);
+          } catch {
+            failed.push(file.name);
+          }
+        }
+      } finally {
+        setBusyFile(false);
+        setBusyLabel('');
+      }
+
+      const joined = pages.join('\n\n');
+      if (!joined) {
+        notify('No readable text was found in that image. Try a straighter, sharper photo.', 'error');
+        return;
+      }
+      const baseName = files[0].name.replace(/\.[^.]+$/, '');
+      setText((current) => (current.trim() ? `${current.trimEnd()}\n\n${joined}` : joined));
+      setSourceTitle((current) => current || baseName);
+      setView('edit');
+      setShowSamples(false);
+      notify(
+        failed.length > 0
+          ? `Scanned ${pages.length} page${pages.length === 1 ? '' : 's'}. ${failed.length} image${failed.length === 1 ? '' : 's'} had no readable text.`
+          : `Scanned ${pages.length} page${pages.length === 1 ? '' : 's'} into text.`,
+      );
+    },
+    [notify, setSourceTitle, setText, setView, stop, stopDictation],
+  );
+
+  const openScanPicker = useCallback(() => {
+    ocrInputRef.current?.click();
+  }, []);
+
+  const handleOcrInput = useCallback(
+    (event: ChangeEvent<HTMLInputElement>) => {
+      const files = Array.from(event.target.files ?? []);
+      event.target.value = '';
+      if (files.length > 0) void scanFiles(files);
+    },
+    [scanFiles],
+  );
+
+  const handleDownloadMp3 = useCallback(async () => {
+    if (exportingMp3) return;
+    if (!body.trim()) {
+      notify('Add some text first, then export it as MP3.', 'error');
+      return;
+    }
+    halt();
+    setExportingMp3(true);
+    setBusyFile(true);
+    setBusyLabel('Preparing MP3…');
+    try {
+      const blob = await exportTextToMp3(body, {
+        voiceId: kokoroVoiceFor(voice?.lang ?? 'en-US', voice?.name ?? ''),
+        speed: rate,
+        onProgress: setBusyLabel,
+      });
+      const slug =
+        title.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '') || 'page';
+      const name = `${slug}.mp3`;
+      const url = URL.createObjectURL(blob);
+      const anchor = document.createElement('a');
+      anchor.href = url;
+      anchor.download = name;
+      anchor.click();
+      window.setTimeout(() => URL.revokeObjectURL(url), 4000);
+      notify(`Saved ${name}. The voice was generated on this device.`);
+    } catch {
+      notify(
+        'MP3 export could not finish. The first export downloads the voice model, so check your connection and try again.',
+        'error',
+      );
+    } finally {
+      setExportingMp3(false);
+      setBusyFile(false);
+      setBusyLabel('');
+    }
+  }, [body, exportingMp3, halt, notify, rate, title, voice]);
 
   const handleFileInput = useCallback(
     (event: ChangeEvent<HTMLInputElement>) => {
@@ -502,13 +621,19 @@ function ReaderPage() {
       dragDepth.current = 0;
       setDragActive(false);
       const file = event.dataTransfer.files?.[0];
-      if (file) void loadFile(file);
+      if (!file) return;
+      if (file.type.startsWith('image/')) {
+        void scanFiles([file]);
+      } else {
+        void loadFile(file);
+      }
     },
-    [loadFile],
+    [loadFile, scanFiles],
   );
 
   const openPanel = useCallback((next: PanelTab) => {
     setAboutOpen(false);
+    setSummaryOpen(false);
     setPanel(next);
   }, []);
 
@@ -516,6 +641,7 @@ function ReaderPage() {
 
   const openAbout = useCallback(() => {
     setPanel(null);
+    setSummaryOpen(false);
     setAboutOpen(true);
   }, []);
 
@@ -524,6 +650,7 @@ function ReaderPage() {
       if (event.key === 'Escape') {
         setPanel(null);
         setAboutOpen(false);
+        setSummaryOpen(false);
         return;
       }
 
@@ -565,6 +692,27 @@ function ReaderPage() {
   const voiceName = voice ? shortVoiceName(voice.name) : 'Automatic voice';
   const voiceLanguage = voice ? languageName(voice.lang) : 'Browser default';
   const voiceLocal = voice ? voice.localService : null;
+  const pageSummary = useMemo(
+    () => (summaryOpen ? summarizePage(body) : null),
+    [body, summaryOpen],
+  );
+  const pageSummaryText = useMemo(
+    () => (pageSummary ? summaryToText(pageSummary) : ''),
+    [pageSummary],
+  );
+
+  const useSummaryAsText = useCallback(() => {
+    if (!pageSummaryText) return;
+    stopDictation();
+    stop();
+    setText(pageSummaryText);
+    setSourceTitle('Summary');
+    setView('edit');
+    setSummaryOpen(false);
+    notify('The page now holds the summary. Press play to hear it.');
+    window.requestAnimationFrame(() => textareaRef.current?.focus());
+  }, [notify, pageSummaryText, setSourceTitle, setText, setView, stop, stopDictation]);
+
   const shownView: ViewMode = text.trim() ? view : 'edit';
 
   return (
@@ -634,6 +782,8 @@ function ReaderPage() {
         onOpenCleanup={() => openPanel('cleanup')}
         onOpenAppearance={() => openPanel('appearance')}
         onUpload={openFilePicker}
+        onDownloadMp3={handleDownloadMp3}
+        exportingMp3={exportingMp3}
         onClear={handleClear}
         dictating={dictating}
         onDictate={toggleDictation}
@@ -666,6 +816,7 @@ function ReaderPage() {
           hasVoices={voices.length > 0}
           onOpenVoice={() => openPanel('voice')}
           onOpenCleanup={() => openPanel('cleanup')}
+          onOpenSummary={() => setSummaryOpen(true)}
           onOptionChange={setOption}
           onHowItWorks={openAbout}
         />
@@ -700,6 +851,8 @@ function ReaderPage() {
           onDictate={toggleDictation}
           onUpload={openFilePicker}
           onPaste={handlePaste}
+          onScan={openScanPicker}
+          onSummarize={() => setSummaryOpen(true)}
           dragActive={dragActive}
           onDrop={handleDrop}
           onDragOver={handleDragOver}
@@ -754,6 +907,15 @@ function ReaderPage() {
         />
       ) : null}
 
+      {summaryOpen && pageSummary ? (
+        <SummaryDialog
+          summary={pageSummary}
+          summaryText={pageSummaryText}
+          onClose={() => setSummaryOpen(false)}
+          onUseSummary={useSummaryAsText}
+        />
+      ) : null}
+
       <DictationBar
         listening={dictating}
         interim={dictationInterim}
@@ -765,7 +927,7 @@ function ReaderPage() {
       {busyFile ? (
         <div className="busy-overlay" role="status" aria-live="polite">
           <Loader2 size={20} className="spin" aria-hidden="true" />
-          <span>Opening your document…</span>
+          <span>{busyLabel || 'Opening your document…'}</span>
         </div>
       ) : null}
 
@@ -787,6 +949,17 @@ function ReaderPage() {
         onChange={handleFileInput}
         tabIndex={-1}
         aria-label="Upload a document"
+      />
+
+      <input
+        ref={ocrInputRef}
+        type="file"
+        className="visually-hidden"
+        accept="image/png,image/jpeg,image/webp,image/bmp,image/gif,image/tiff"
+        multiple
+        onChange={handleOcrInput}
+        tabIndex={-1}
+        aria-label="Scan a page image"
       />
     </div>
   );

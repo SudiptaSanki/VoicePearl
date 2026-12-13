@@ -12,6 +12,7 @@ export interface CleanupOptions {
   readCode: boolean;
   readUrls: boolean;
   expandAbbreviations: boolean;
+  skipBoilerplate: boolean;
 }
 
 export const defaultCleanupOptions: CleanupOptions = {
@@ -20,6 +21,7 @@ export const defaultCleanupOptions: CleanupOptions = {
   readCode: false,
   readUrls: false,
   expandAbbreviations: true,
+  skipBoilerplate: true,
 };
 
 export interface CleanupStats {
@@ -27,6 +29,7 @@ export interface CleanupStats {
   codeBlocks: number;
   links: number;
   emoji: number;
+  boilerplate: number;
 }
 
 export interface CleanupResult {
@@ -63,6 +66,11 @@ export const cleanupOptionMeta: Array<{
     key: 'expandAbbreviations',
     label: 'Expand short forms',
     hint: 'Read e.g., i.e., etc., Dr., and similar forms in full.',
+  },
+  {
+    key: 'skipBoilerplate',
+    label: 'Skip headers & footers',
+    hint: 'Remove repeated running heads, page numbers, and other page furniture.',
   },
 ];
 
@@ -850,8 +858,101 @@ function cleanSymbols(text: string, stats: CleanupStats, options: CleanupOptions
   return s;
 }
 
+/**
+ * Remove page furniture: running heads and footers repeated down a document,
+ * plus standalone page numbers. Lines inside fenced code are never touched,
+ * and a line only counts as a repeat when it is short and word-like, so
+ * repeated short code lines or refrains are not mistaken for headers.
+ * Digits are masked when counting, so "Smith et al. 41" and "Smith et al. 42"
+ * are recognised as the same running head.
+ */
+function boilerplateKey(line: string): string {
+  return line
+    .toLowerCase()
+    .replace(/\d+/g, '#')
+    .replace(/[^a-z# ]/g, '')
+    .replace(/\s+/g, ' ')
+    .trim();
+}
+
+function isPageNumberLine(trimmed: string): boolean {
+  return (
+    /^(?:page\s+)?\d{1,4}(?:\s*(?:of|\/|-)\s*\d{1,4})?$/i.test(trimmed) ||
+    /^-\s*\d+\s*-$/.test(trimmed)
+  );
+}
+
+function stripBoilerplate(text: string, stats: CleanupStats): string {
+  interface Row {
+    text: string;
+    inFence: boolean;
+  }
+
+  const segments: Row[][] = text.split('\f').map((segment) => {
+    let inFence = false;
+    return segment.split('\n').map((line) => {
+      const row: Row = { text: line, inFence };
+      if (/^\s*(?:```|~~~)/.test(line)) inFence = !inFence;
+      return row;
+    });
+  });
+
+  const countable = (row: Row): string | null => {
+    if (row.inFence) return null;
+    const trimmed = row.text.trim();
+    if (!trimmed || trimmed.length > 120) return null;
+    const key = boilerplateKey(trimmed);
+    const letters = key.match(/[a-z]/g)?.length ?? 0;
+    return key.length >= 4 && letters >= 3 ? key : null;
+  };
+
+  const counts = new Map<string, number>();
+  for (const segment of segments) {
+    for (const row of segment) {
+      const key = countable(row);
+      if (key) counts.set(key, (counts.get(key) ?? 0) + 1);
+    }
+  }
+
+  // First/last lines of each page: the same head or foot on two pages is
+  // furniture even when the document has fewer than three pages.
+  const edgeCounts = new Map<string, number>();
+  const edgeRows = new Set<Row>();
+  for (const segment of segments) {
+    const filled = segment.filter((row) => row.text.trim().length > 0);
+    const edges = [filled[0], filled[filled.length - 1]].filter(
+      (row): row is Row => Boolean(row),
+    );
+    for (const row of edges) {
+      const key = countable(row);
+      if (!key) continue;
+      edgeCounts.set(key, (edgeCounts.get(key) ?? 0) + 1);
+      edgeRows.add(row);
+    }
+  }
+
+  const kept: string[] = [];
+  for (const segment of segments) {
+    for (const row of segment) {
+      const trimmed = row.text.trim();
+      if (!row.inFence && trimmed) {
+        const key = countable(row);
+        const repeated = key !== null && (counts.get(key) ?? 0) >= 3;
+        const pageEdge =
+          key !== null && edgeRows.has(row) && (edgeCounts.get(key) ?? 0) >= 2;
+        if (isPageNumberLine(trimmed) || repeated || pageEdge) {
+          stats.boilerplate += 1;
+          continue;
+        }
+      }
+      kept.push(row.text);
+    }
+  }
+  return kept.join('\n');
+}
+
 export function normalizeText(source: string, options: CleanupOptions = defaultCleanupOptions): CleanupResult {
-  const stats: CleanupStats = { math: 0, codeBlocks: 0, links: 0, emoji: 0 };
+  const stats: CleanupStats = { math: 0, codeBlocks: 0, links: 0, emoji: 0, boilerplate: 0 };
   if (!source.trim()) return { text: '', stats };
 
   let text = source.replace(/\r\n?/g, '\n').replace(/^\uFEFF/, '');
@@ -859,6 +960,10 @@ export function normalizeText(source: string, options: CleanupOptions = defaultC
   // YAML front matter and document comments.
   text = text.replace(/^---\n[\s\S]*?\n---\n?/, ' ');
   text = text.replace(/<!--[\s\S]*?-->/g, ' ');
+
+  if (options.skipBoilerplate) {
+    text = stripBoilerplate(text, stats);
+  }
 
   // Fenced code blocks are removed before anything else can mistake their
   // contents for math or markdown.

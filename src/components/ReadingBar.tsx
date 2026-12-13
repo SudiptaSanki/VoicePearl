@@ -2,6 +2,7 @@ import type { CSSProperties, ReactNode } from 'react';
 import {
   AlertCircle,
   ChevronDown,
+  Download,
   Gauge,
   Mic,
   Minus,
@@ -62,6 +63,8 @@ interface ReadingBarProps {
   onOpenCleanup: () => void;
   onOpenAppearance: () => void;
   onUpload: () => void;
+  onDownloadMp3: () => void;
+  exportingMp3: boolean;
   onClear: () => void;
   dictating: boolean;
   onDictate: () => void;
@@ -98,6 +101,8 @@ export function ReadingBar({
   onOpenCleanup,
   onOpenAppearance,
   onUpload,
+  onDownloadMp3,
+  exportingMp3,
   onClear,
   dictating,
   onDictate,
@@ -220,6 +225,14 @@ export function ReadingBar({
           <div className="reading-bar__utility">
             <ToolButton label="Upload a document" onClick={onUpload}>
               <Upload size={17} />
+            </ToolButton>
+            <ToolButton
+              label={exportingMp3 ? 'Preparing MP3' : 'Download MP3'}
+              onClick={onDownloadMp3}
+              disabled={exportingMp3 || !canPlay}
+              active={exportingMp3}
+            >
+              <Download size={17} />
             </ToolButton>
             <ToolButton
               label={dictating ? 'Stop dictation' : 'Dictate'}

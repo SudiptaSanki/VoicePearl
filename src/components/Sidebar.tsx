@@ -1,4 +1,4 @@
-import { Check, ChevronRight, Lock, Minus, Volume2 } from 'lucide-react';
+import { Check, ChevronRight, ListChecks, Lock, Minus, Volume2 } from 'lucide-react';
 import { formatDuration } from '../lib/chunk';
 import type { CleanupOptions, CleanupStats } from '../lib/normalize';
 import { plural } from '../lib/plural';
@@ -15,6 +15,7 @@ interface SidebarProps {
   hasVoices: boolean;
   onOpenVoice: () => void;
   onOpenCleanup: () => void;
+  onOpenSummary: () => void;
   onOptionChange: (key: keyof CleanupOptions, value: boolean) => void;
   onHowItWorks: () => void;
 }
@@ -60,6 +61,7 @@ export function Sidebar({
   hasVoices,
   onOpenVoice,
   onOpenCleanup,
+  onOpenSummary,
   onOptionChange,
   onHowItWorks,
 }: SidebarProps) {
@@ -125,6 +127,11 @@ export function Sidebar({
               onOptionChange('expandAbbreviations', !options.expandAbbreviations)
             }
           />
+          <FilterRow
+            enabled={options.skipBoilerplate}
+            label="Skip headers & footers"
+            onToggle={() => onOptionChange('skipBoilerplate', !options.skipBoilerplate)}
+          />
         </ul>
         <p className="sidebar__filter-note">
           {stats.math > 0 || stats.codeBlocks > 0 || stats.links > 0
@@ -150,6 +157,19 @@ export function Sidebar({
             : 'Nothing noisy found yet.'}
         </p>
       </section>
+
+      <button
+        type="button"
+        className="sidebar-summary"
+        onClick={onOpenSummary}
+        disabled={words === 0}
+      >
+        <span className="sidebar-summary__icon" aria-hidden="true">
+          <ListChecks size={16} />
+        </span>
+        <span>Summary & notes</span>
+        <ChevronRight size={15} aria-hidden="true" />
+      </button>
 
       <div className="sidebar__footer">
         <span>

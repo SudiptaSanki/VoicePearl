@@ -12,8 +12,10 @@ import {
   ClipboardPaste,
   Code2,
   FileText,
+  ListChecks,
   Lock,
   Mic,
+  ScanText,
   Sigma,
   Sparkles,
   Upload,
@@ -56,6 +58,8 @@ interface ReaderProps {
   onDictate: () => void;
   onUpload: () => void;
   onPaste: () => void;
+  onScan: () => void;
+  onSummarize: () => void;
   dragActive: boolean;
   onDrop: (event: DragEvent<HTMLDivElement>) => void;
   onDragOver: (event: DragEvent<HTMLDivElement>) => void;
@@ -132,6 +136,8 @@ export function Reader({
   onDictate,
   onUpload,
   onPaste,
+  onScan,
+  onSummarize,
   dragActive,
   onDrop,
   onDragOver,
@@ -244,6 +250,10 @@ export function Reader({
                   <ClipboardPaste size={15} aria-hidden="true" />
                   Paste
                 </button>
+                <button type="button" className="editor-tool-button" onClick={onScan}>
+                  <ScanText size={15} aria-hidden="true" />
+                  Scan a page
+                </button>
                 <button
                   type="button"
                   className={`editor-tool-button ${dictating ? 'is-listening' : ''}`}
@@ -254,6 +264,12 @@ export function Reader({
                   <Mic size={15} aria-hidden="true" />
                   {dictating ? 'Stop dictation' : 'Dictate'}
                 </button>
+                {!isEmpty ? (
+                  <button type="button" className="editor-tool-button" onClick={onSummarize}>
+                    <ListChecks size={15} aria-hidden="true" />
+                    Summarize
+                  </button>
+                ) : null}
                 {isEmpty ? (
                   <button
                     type="button"
@@ -267,7 +283,7 @@ export function Reader({
                 ) : null}
                 <span className="editor-tools__hint">
                   {isEmpty
-                    ? 'Drop a .txt or .md file anywhere on the page, paste text below, or start typing. Nothing is uploaded.'
+                    ? 'Drop a .txt or .md file anywhere, scan a page photo, paste text below, or start typing. Nothing is uploaded.'
                     : dictationSupported
                       ? 'Your browser transcribes the microphone. Some browsers send audio to a cloud service.'
                       : 'Dictation is not available in this browser.'}
@@ -418,7 +434,7 @@ export function Reader({
           <div className="drop-overlay__inner">
             <Upload size={26} />
             <strong>Drop it here</strong>
-            <span>TXT or Markdown. Nothing is uploaded.</span>
+            <span>TXT, Markdown, or a scanned page. Nothing is uploaded.</span>
           </div>
         </div>
       ) : null}

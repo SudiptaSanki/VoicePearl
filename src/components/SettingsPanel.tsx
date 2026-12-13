@@ -404,6 +404,7 @@ function CleanupTab({
     stats.codeBlocks > 0 ? `${plural(stats.codeBlocks, 'code block')} found` : '',
     stats.links > 0 ? `${plural(stats.links, 'link')} found` : '',
     stats.emoji > 0 ? `${plural(stats.emoji, 'emoji')} removed` : '',
+    stats.boilerplate > 0 ? `${plural(stats.boilerplate, 'header/footer line')} removed` : '',
   ].filter(Boolean);
 
   return (

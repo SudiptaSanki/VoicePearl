@@ -91,13 +91,19 @@ export function AboutDialog({ supported, voiceCount, onClose, onOpenCleanup }: A
               </li>
               <li>
                 <Check size={13} aria-hidden="true" />
-                Uploaded .txt and .md files are read on your device. Nothing is sent to a server.
+                Uploaded .txt and .md files and scanned page photos are read on your device.
+                Nothing is sent to a server.
               </li>
             </ul>
             <p className="about-caveat">
               <Cloud size={13} aria-hidden="true" />
               Some browser voices are cloud voices. When you pick one, the browser vendor may process
               the text. Pick an “On device” voice for fully local reading.
+            </p>
+            <p className="about-caveat">
+              <Cloud size={13} aria-hidden="true" />
+              The first scan downloads the OCR engine, and the first MP3 downloads a neural voice
+              model, from public CDNs. Only that code is fetched — never your text or images.
             </p>
             <p className="about-caveat">
               <Mic size={13} aria-hidden="true" />
@@ -111,9 +117,9 @@ export function AboutDialog({ supported, voiceCount, onClose, onOpenCleanup }: A
               <AlertTriangle size={15} aria-hidden="true" /> What it will not do
             </h3>
             <ul className="about-list about-list--plain">
-              <li>It will not open PDFs, images, or scanned pages. Convert them to .txt or .md first.</li>
-              <li>It will not clone a voice, record audio, or export an MP3.</li>
-              <li>It will not pretend to understand your document.</li>
+              <li>It will not open PDFs. Scan a printed page as a photo instead, or convert a PDF to .txt or .md first.</li>
+              <li>It will not clone a voice from a recording. MP3 export uses voices built into the app, downloaded once to your device.</li>
+              <li>It will not answer questions about your document. The summary only picks sentences that are already on the page.</li>
             </ul>
             <p className="about-caveat">
               <Wand2 size={13} aria-hidden="true" />
