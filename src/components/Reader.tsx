@@ -241,19 +241,104 @@ export function Reader({
 
           {showEditor ? (
             <div className="editor">
+              {isEmpty ? (
+                <>
+                  <div className="drop-target" onClick={onUpload} title="Choose a .txt or .md file">
+                    <span className="drop-target__icon" aria-hidden="true">
+                      <Upload size={22} />
+                    </span>
+                    <div className="drop-target__copy">
+                      <h3>Drop a file or a scanned page here</h3>
+                      <p>
+                        Drop a .txt or .md file, or a photo of a printed page to scan it into text.
+                        Or choose a file — documents are plain text and Markdown only, never PDFs.
+                      </p>
+                    </div>
+                    <div className="drop-target__actions">
+                      <button
+                        type="button"
+                        className="primary-button"
+                        onClick={(event) => {
+                          event.stopPropagation();
+                          onUpload();
+                        }}
+                      >
+                        <Upload size={16} />
+                        Choose a file
+                      </button>
+                      <button
+                        type="button"
+                        className="soft-button"
+                        onClick={(event) => {
+                          event.stopPropagation();
+                          onPaste();
+                        }}
+                      >
+                        <ClipboardPaste size={16} />
+                        Paste
+                      </button>
+                      <button
+                        type="button"
+                        className="soft-button"
+                        onClick={(event) => {
+                          event.stopPropagation();
+                          onScan();
+                        }}
+                      >
+                        <ScanText size={16} />
+                        Scan a page
+                      </button>
+                      <button
+                        type="button"
+                        className="soft-button"
+                        onClick={(event) => {
+                          event.stopPropagation();
+                          onToggleSamples();
+                        }}
+                        aria-expanded={showSamples}
+                      >
+                        <Sparkles size={16} />
+                        {showSamples ? 'Hide samples' : 'Try a sample'}
+                      </button>
+                    </div>
+                  </div>
+
+                  {showSamples ? (
+                    <div className="sample-grid">
+                      {samples.map((sample) => (
+                        <button
+                          type="button"
+                          className="sample-card"
+                          key={sample.id}
+                          onClick={() => onSample(sample)}
+                        >
+                          <FileText size={16} aria-hidden="true" />
+                          <span className="sample-card__title">{sample.title}</span>
+                          <span className="sample-card__blurb">{sample.blurb}</span>
+                        </button>
+                      ))}
+                    </div>
+                  ) : null}
+                </>
+              ) : null}
+
               <div className="editor-tools">
-                <button type="button" className="editor-tool-button" onClick={onUpload}>
-                  <Upload size={15} aria-hidden="true" />
-                  Choose a file
-                </button>
-                <button type="button" className="editor-tool-button" onClick={onPaste}>
-                  <ClipboardPaste size={15} aria-hidden="true" />
-                  Paste
-                </button>
-                <button type="button" className="editor-tool-button" onClick={onScan}>
-                  <ScanText size={15} aria-hidden="true" />
-                  Scan a page
-                </button>
+                {!isEmpty ? (
+                  <>
+                    <button type="button" className="editor-tool-button" onClick={onUpload}>
+                      <Upload size={15} aria-hidden="true" />
+                      Choose a file
+                    </button>
+                    <button type="button" className="editor-tool-button" onClick={onPaste}>
+                      <ClipboardPaste size={15} aria-hidden="true" />
+                      Paste
+                    </button>
+                    <button type="button" className="editor-tool-button" onClick={onScan}>
+                      <ScanText size={15} aria-hidden="true" />
+                      Scan a page
+                    </button>
+                  </>
+                ) : null}
                 <button
                   type="button"
                   className={`editor-tool-button ${dictating ? 'is-listening' : ''}`}
@@ -270,42 +355,14 @@ export function Reader({
                     Summarize
                   </button>
                 ) : null}
-                {isEmpty ? (
-                  <button
-                    type="button"
-                    className="editor-tool-button"
-                    onClick={onToggleSamples}
-                    aria-expanded={showSamples}
-                  >
-                    <Sparkles size={15} aria-hidden="true" />
-                    {showSamples ? 'Hide samples' : 'Try a sample'}
-                  </button>
-                ) : null}
                 <span className="editor-tools__hint">
                   {isEmpty
-                    ? 'Drop a .txt or .md file anywhere, scan a page photo, paste text below, or start typing. Nothing is uploaded.'
+                    ? 'Your files and scanned pages stay on this device. Nothing is uploaded.'
                     : dictationSupported
                       ? 'Your browser transcribes the microphone. Some browsers send audio to a cloud service.'
                       : 'Dictation is not available in this browser.'}
                 </span>
               </div>
-
-              {isEmpty && showSamples ? (
-                <div className="sample-grid">
-                  {samples.map((sample) => (
-                    <button
-                      type="button"
-                      className="sample-card"
-                      key={sample.id}
-                      onClick={() => onSample(sample)}
-                    >
-                      <FileText size={16} aria-hidden="true" />
-                      <span className="sample-card__title">{sample.title}</span>
-                      <span className="sample-card__blurb">{sample.blurb}</span>
-                    </button>
-                  ))}
-                </div>
-              ) : null}
 
               <textarea
                 ref={textareaRef}
