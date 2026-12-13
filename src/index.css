@@ -5,31 +5,31 @@
   --font-display: 'Bricolage Grotesque', 'Geist', 'Segoe UI', sans-serif;
   --font-read: 'Source Serif 4', 'Iowan Old Style', 'Palatino Linotype', Georgia, serif;
 
-  --paper: #efece4;
-  --paper-deep: #e8e4da;
-  --surface: #fbf9f4;
-  --surface-2: #f4f0e7;
-  --surface-3: #ece7dc;
-  --ink: #1d1b17;
-  --ink-soft: #575249;
-  --ink-mute: #6b6457;
-  --line: #ded7c9;
-  --line-strong: #c8bfac;
-  --accent: #d84a24;
-  --accent-hover: #bd3d1b;
-  --accent-soft: #f7e2d8;
-  --accent-ink: #7a2a10;
-  --on-accent: #fff8f1;
-  --player: #1b1a16;
-  --player-2: #24221c;
-  --player-ink: #f7f1e4;
-  --player-soft: #a19a8b;
-  --player-line: rgba(255, 248, 235, 0.12);
+  --paper: #f6f0e5;
+  --surface: #fffdf8;
+  --surface-2: #fff1c7;
+  --surface-3: #ffe0d9;
+  --ink: #17140f;
+  --ink-soft: #4a4338;
+  --ink-mute: #736a5d;
+  --line: #d8cdbb;
+  --line-strong: #17140f;
+  --accent: #cf2a1f;
+  --accent-hover: #ae1e15;
+  --accent-ink: #7d150d;
+  --on-accent: #fff9ef;
+  --highlight: #ffdc4a;
+  --highlight-ink: #17140f;
+  --note: #ffd9d1;
+  --note-ink: #5b1710;
+  --player: #171410;
+  --player-2: #232019;
+  --player-ink: #fff9ef;
+  --player-soft: #b8ad9b;
+  --player-line: rgba(255, 249, 239, 0.16);
   --success: #2f6b4f;
-  --danger: #b8381d;
-  --paper-shadow: 0 28px 70px -44px rgba(55, 43, 20, 0.42), 0 1px 0 rgba(255, 255, 255, 0.72) inset;
-  --panel-shadow: -30px 0 80px -40px rgba(34, 27, 14, 0.4);
-  --grain-opacity: 0.032;
+  --danger: #a82318;
+  --panel-shadow: -12px 0 0 rgba(23, 20, 15, 0.08);
 
   font-family: var(--font-ui);
   font-synthesis-weight: none;
@@ -41,31 +41,31 @@
 [data-theme='dark'] {
   color-scheme: dark;
 
-  --paper: #131210;
-  --paper-deep: #0e0d0b;
-  --surface: #1c1a16;
-  --surface-2: #23211b;
-  --surface-3: #2b2821;
-  --ink: #f3eee2;
-  --ink-soft: #bdb6a7;
-  --ink-mute: #9a9284;
-  --line: #322e26;
-  --line-strong: #484137;
-  --accent: #ff6a3d;
-  --accent-hover: #ff855f;
-  --accent-soft: #3a2118;
-  --accent-ink: #ffc6ad;
-  --on-accent: #200d06;
-  --player: #0b0a08;
-  --player-2: #16140f;
-  --player-ink: #f7f1e4;
-  --player-soft: #918a7c;
-  --player-line: rgba(255, 248, 235, 0.11);
-  --success: #75b596;
-  --danger: #ff8a6a;
-  --paper-shadow: 0 30px 80px -44px rgba(0, 0, 0, 0.9), 0 1px 0 rgba(255, 255, 255, 0.04) inset;
-  --panel-shadow: -30px 0 90px -40px rgba(0, 0, 0, 0.8);
-  --grain-opacity: 0.024;
+  --paper: #171511;
+  --surface: #211e19;
+  --surface-2: #2b2618;
+  --surface-3: #2e211d;
+  --ink: #f7f0e4;
+  --ink-soft: #d0c6b7;
+  --ink-mute: #a79c8c;
+  --line: #3b352b;
+  --line-strong: #f7f0e4;
+  --accent: #ff6b57;
+  --accent-hover: #ff8a79;
+  --accent-ink: #ffc8bd;
+  --on-accent: #21100c;
+  --highlight: #f6cf45;
+  --highlight-ink: #17140f;
+  --note: #3a2621;
+  --note-ink: #ffd8cf;
+  --player: #0e0d0b;
+  --player-2: #191712;
+  --player-ink: #f7f0e4;
+  --player-soft: #a89e8f;
+  --player-line: rgba(247, 240, 228, 0.16);
+  --success: #7ac29f;
+  --danger: #ff8f7c;
+  --panel-shadow: -12px 0 0 rgba(0, 0, 0, 0.2);
 }
 
 *,
@@ -77,6 +77,8 @@
 html {
   background: var(--paper);
   scroll-padding-top: 96px;
+  scrollbar-width: thin;
+  scrollbar-color: var(--ink-mute) transparent;
 }
 
 body {
@@ -144,24 +146,32 @@ svg {
   align-items: center;
   justify-content: center;
   gap: 8px;
-  height: 40px;
-  padding: 0 16px;
-  border: 1px solid transparent;
+  height: 42px;
+  padding: 0 18px;
+  border: 1.5px solid var(--line-strong);
   border-radius: 10px;
+  box-shadow: 3px 3px 0 var(--line-strong);
   font-size: 13px;
-  font-weight: 550;
+  font-weight: 600;
   line-height: 1;
   text-decoration: none;
   white-space: nowrap;
   transition:
-    background-color 0.22s cubic-bezier(0.22, 1, 0.36, 1),
-    border-color 0.22s cubic-bezier(0.22, 1, 0.36, 1),
-    color 0.22s cubic-bezier(0.22, 1, 0.36, 1),
-    transform 0.22s cubic-bezier(0.22, 1, 0.36, 1);
+    background-color 0.16s ease,
+    border-color 0.16s ease,
+    color 0.16s ease,
+    box-shadow 0.16s ease,
+    transform 0.16s ease;
+}
+
+.button:hover {
+  box-shadow: 4px 4px 0 var(--line-strong);
+  transform: translate(-1px, -1px);
 }
 
 .button:active {
-  transform: translateY(1px);
+  box-shadow: 1px 1px 0 var(--line-strong);
+  transform: translate(2px, 2px);
 }
 
 .button--primary {
@@ -171,36 +181,32 @@ svg {
 
 .button--primary:hover {
   background: var(--accent-hover);
-  transform: translateY(-1px);
 }
 
 .button--quiet {
-  border-color: var(--line);
   background: var(--surface);
-  color: var(--ink-soft);
-}
-
-.button--quiet:hover {
-  border-color: var(--line-strong);
-  background: var(--surface-2);
   color: var(--ink);
 }
 
+.button--quiet:hover {
+  background: var(--surface-2);
+}
+
 .button--large {
-  height: 46px;
-  padding: 0 20px;
-  border-radius: 11px;
+  height: 50px;
+  padding: 0 22px;
+  border-radius: 12px;
   font-size: 14px;
 }
 
 ::selection {
-  background: var(--accent);
-  color: var(--on-accent);
+  background: var(--highlight);
+  color: var(--highlight-ink);
 }
 
 :focus-visible {
-  outline: 2px solid var(--accent);
-  outline-offset: 2px;
+  outline: 3px solid var(--accent);
+  outline-offset: 3px;
 }
 
 input[type='range'] {

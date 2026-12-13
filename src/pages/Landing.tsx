@@ -1,4 +1,3 @@
-import { useEffect, useRef, useState } from 'react';
 import {
   ArrowRight,
   Check,
@@ -31,6 +30,26 @@ function GithubMark({ size = 18 }: { size?: number }) {
       aria-hidden="true"
     >
       <path d="M12 2C6.48 2 2 6.58 2 12.23c0 4.52 2.87 8.35 6.84 9.71.5.09.68-.22.68-.49 0-.24-.01-.88-.01-1.72-2.78.62-3.37-1.37-3.37-1.37-.45-1.18-1.11-1.49-1.11-1.49-.91-.63.07-.62.07-.62 1 .07 1.53 1.05 1.53 1.05.89 1.56 2.34 1.11 2.91.85.09-.66.35-1.11.63-1.37-2.22-.26-4.56-1.14-4.56-5.06 0-1.12.39-2.03 1.03-2.75-.1-.26-.45-1.3.1-2.71 0 0 .84-.27 2.75 1.05A9.4 9.4 0 0 1 12 6.95c.85 0 1.71.12 2.51.34 1.91-1.32 2.75-1.05 2.75-1.05.55 1.41.2 2.45.1 2.71.64.72 1.03 1.63 1.03 2.75 0 3.93-2.34 4.8-4.57 5.05.36.32.68.94.68 1.9 0 1.37-.01 2.47-.01 2.81 0 .27.18.59.69.49A10.24 10.24 0 0 0 22 12.23C22 6.58 17.52 2 12 2Z" />
+    </svg>
+  );
+}
+
+function Scribble({ className = '' }: { className?: string }) {
+  return (
+    <svg
+      className={className}
+      viewBox="0 0 320 18"
+      preserveAspectRatio="none"
+      aria-hidden="true"
+      focusable="false"
+    >
+      <path
+        d="M4 13C47 4 91 15 137 9c49-6 92-2 139 3 13 1 26 0 40-3"
+        fill="none"
+        stroke="currentColor"
+        strokeWidth="5"
+        strokeLinecap="round"
+      />
     </svg>
   );
 }
@@ -73,16 +92,19 @@ const steps = [
     number: '01',
     title: 'Drop a text file',
     copy: 'Open the reader and drop a .txt or .md file, paste from the clipboard, or start typing. PDFs and images are rejected.',
+    tag: 'TXT / MD',
   },
   {
     number: '02',
     title: 'Let the cleaner work',
     copy: 'A deterministic rule engine turns LaTeX into words and removes markdown, links, citations, and fenced code.',
+    tag: 'In this tab',
   },
   {
     number: '03',
     title: 'Press play',
     copy: 'Choose a voice and speed. Every short passage is spoken in order, with the current sentence highlighted.',
+    tag: 'Browser voice',
   },
 ];
 
@@ -124,90 +146,50 @@ const faqs = [
   },
 ];
 
-function TaglineReveal() {
-  const ref = useRef<HTMLParagraphElement>(null);
-  const [lit, setLit] = useState(false);
-  const words = 'Keep the argument. Lose the syntax.'.split(' ');
-
-  useEffect(() => {
-    const element = ref.current;
-    if (!element) return;
-
-    const observer = new IntersectionObserver(
-      (entries) => {
-        for (const entry of entries) {
-          if (!entry.isIntersecting) continue;
-          setLit(true);
-          observer.disconnect();
-        }
-      },
-      { threshold: 0.35 },
-    );
-
-    observer.observe(element);
-    return () => observer.disconnect();
-  }, []);
-
-  return (
-    <section className="tagline" aria-label="Keep the argument. Lose the syntax.">
-      <p ref={ref} className={`tagline__line ${lit ? 'is-lit' : ''}`}>
-        {words.map((word, index) => (
-          <span
-            key={`${word}-${index}`}
-            style={{ transitionDelay: `${index * 55}ms` }}
-          >
-            {word}{' '}
-          </span>
-        ))}
-      </p>
-    </section>
-  );
-}
-
 function HeroDemo() {
   return (
     <div className="hero-demo" aria-hidden="true">
-      <div className="demo-paper">
-        <div className="demo-paper__bar">
-          <span className="demo-dots">
-            <i />
-            <i />
-            <i />
-          </span>
-          <span className="demo-paper__path">voice-pearl / reader</span>
-          <span className="demo-badge">.md</span>
-        </div>
+      <div className="demo-stack">
+        <div className="demo-paper">
+          <div className="demo-paper__bar">
+            <span className="demo-file">
+              <FileText size={13} />
+              reader.md
+            </span>
+            <span className="demo-badge">Local</span>
+          </div>
 
-        <div className="demo-paper__body">
-          <span className="demo-kicker">Now reading</span>
-          <h3>The shape of a sentence</h3>
-          <p>
-            Reading out loud gives every clause a little time to land.{' '}
-            <mark>The voice slows the page down.</mark> A formula like{' '}
-            <span className="demo-math">x² + y² = r²</span> arrives as words, not
-            symbols.
-          </p>
-          <p className="demo-muted">
-            Fenced code stays quiet. Citations disappear. The argument remains.
-          </p>
-        </div>
+          <div className="demo-paper__body">
+            <span className="demo-kicker">Now reading</span>
+            <h3>The shape of a sentence</h3>
+            <p>
+              Reading out loud gives every clause a little time to land.{' '}
+              <mark>The voice slows the page down.</mark> A formula like{' '}
+              <span className="demo-math">x² + y² = r²</span> arrives as words, not
+              symbols.
+            </p>
+            <p className="demo-muted">
+              Fenced code stays quiet. Citations disappear. The argument remains.
+            </p>
+          </div>
 
-        <div className="demo-player">
-          <span className="demo-play">
-            <Play size={15} fill="currentColor" />
-          </span>
-          <span className="demo-wave">
-            {Array.from({ length: 34 }, (_, index) => (
-              <i
-                key={index}
-                style={{
-                  height: `${6 + ((index * 13) % 17)}px`,
-                  opacity: index > 11 && index < 21 ? 1 : 0.42,
-                }}
-              />
-            ))}
-          </span>
-          <span className="demo-time">2:14</span>
+          <div className="demo-player">
+            <span className="demo-play">
+              <Play size={15} fill="currentColor" />
+            </span>
+            <span className="demo-wave">
+              {Array.from({ length: 34 }, (_, index) => (
+                <i
+                  key={index}
+                  style={{
+                    height: `${6 + ((index * 13) % 17)}px`,
+                    opacity: index > 11 && index < 21 ? 1 : 0.42,
+                  }}
+                />
+              ))}
+            </span>
+            <span className="demo-time">2:14</span>
+          </div>
         </div>
       </div>
 
@@ -226,28 +208,6 @@ function HeroDemo() {
 export function Landing() {
   const { theme, toggleTheme } = useTheme();
 
-  useEffect(() => {
-    const elements = Array.from(document.querySelectorAll<HTMLElement>('.reveal'));
-    if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
-      for (const element of elements) element.classList.add('is-visible');
-      return;
-    }
-
-    const observer = new IntersectionObserver(
-      (entries) => {
-        for (const entry of entries) {
-          if (!entry.isIntersecting) continue;
-          entry.target.classList.add('is-visible');
-          observer.unobserve(entry.target);
-        }
-      },
-      { threshold: 0.12, rootMargin: '0px 0px -40px 0px' },
-    );
-
-    for (const element of elements) observer.observe(element);
-    return () => observer.disconnect();
-  }, []);
-
   return (
     <div className="landing">
       <a className="skip-link" href="#main">
@@ -259,11 +219,12 @@ export function Landing() {
           <VoiceMark className="landing-brand__mark" />
           <span className="landing-brand__copy">
             <strong>Voice Pearl</strong>
-            <span>A local reading room</span>
+            <span>Local reading room</span>
           </span>
         </Link>
 
         <nav className="landing-nav__links" aria-label="Main">
+          <a href="#features">What it handles</a>
           <a href="#how">How it works</a>
           <a href="#privacy">Privacy</a>
           <a href="#faq">FAQ</a>
@@ -299,12 +260,13 @@ export function Landing() {
       <main id="main">
         <section className="hero">
           <div className="hero__copy">
-            <span className="eyebrow">
-              <span className="eyebrow__dot" aria-hidden="true" />
-              A local reading room
-            </span>
+            <span className="sticker sticker--yellow">A local reading room</span>
             <h1 className="hero__title">
-              Hear a hard page <span className="hero__title-accent">read clean.</span>
+              Hear a hard page{' '}
+              <span className="hero__title-accent">
+                read clean.
+                <Scribble className="hero__scribble" />
+              </span>
             </h1>
             <p className="hero__sub">
               Voice Pearl turns plain text and Markdown into clear speech. Formulas
@@ -326,7 +288,7 @@ export function Landing() {
             <ul className="hero__proof" aria-label="At a glance">
               <li>
                 <FileText size={14} aria-hidden="true" />
-                TXT and MD
+                TXT + MD
               </li>
               <li>
                 <Volume2 size={14} aria-hidden="true" />
@@ -334,7 +296,7 @@ export function Landing() {
               </li>
               <li>
                 <ShieldCheck size={14} aria-hidden="true" />
-                No backend
+                No upload
               </li>
             </ul>
           </div>
@@ -342,11 +304,23 @@ export function Landing() {
           <HeroDemo />
         </section>
 
-        <TaglineReveal />
+        <section className="tagline" aria-label="Keep the argument. Lose the syntax.">
+          <div className="tagline__inner">
+            <p className="tagline__line">
+              Keep the argument.
+              <br />
+              <span>
+                Lose the syntax.
+                <Scribble className="tagline__scribble" />
+              </span>
+            </p>
+            <span className="sticker tagline__stamp">Built for the spoken word</span>
+          </div>
+        </section>
 
-        <section className="section reveal" id="features">
+        <section className="section" id="features">
           <div className="section__head">
-            <span className="eyebrow">What it handles</span>
+            <span className="sticker">What it handles</span>
             <h2 className="section__title">Built for pages that fight back.</h2>
             <p className="section__sub">
               The cleaner deals with the notation, so you can hear the argument.
@@ -354,13 +328,18 @@ export function Landing() {
           </div>
 
           <div className="feature-grid">
-            {features.map((feature) => {
+            {features.map((feature, index) => {
               const Icon = feature.icon;
               return (
                 <article className="feature-card" key={feature.title}>
-                  <span className="feature-card__icon" aria-hidden="true">
-                    <Icon size={19} />
-                  </span>
+                  <div className="feature-card__top">
+                    <span className="feature-card__icon" aria-hidden="true">
+                      <Icon size={18} />
+                    </span>
+                    <span className="feature-card__num" aria-hidden="true">
+                      {String(index + 1).padStart(2, '0')}
+                    </span>
+                  </div>
                   <h3>{feature.title}</h3>
                   <p>{feature.copy}</p>
                 </article>
@@ -369,14 +348,15 @@ export function Landing() {
           </div>
         </section>
 
-        <section className="section section--split reveal" id="how">
-          <div className="section__head section__head--sticky">
-            <span className="eyebrow">How it works</span>
+        <section className="section section--split" id="how">
+          <div className="section__head">
+            <span className="sticker sticker--pink">How it works</span>
             <h2 className="section__title">Three steps, no setup.</h2>
             <p className="section__sub">
               No account, no install, no file sent to a server. The reader is a
               page like any other.
             </p>
+            <span className="sticker section__note">TXT + MD only</span>
           </div>
 
           <ol className="step-list">
@@ -387,15 +367,16 @@ export function Landing() {
                   <h3>{step.title}</h3>
                   <p>{step.copy}</p>
                 </div>
+                <span className="step__tag">{step.tag}</span>
               </li>
             ))}
           </ol>
         </section>
 
-        <section className="privacy-band reveal" id="privacy">
+        <section className="privacy-band" id="privacy">
           <div className="privacy-band__inner">
             <div className="privacy-band__head">
-              <span className="eyebrow eyebrow--light">
+              <span className="sticker sticker--yellow">
                 <Lock size={13} aria-hidden="true" />
                 Privacy, stated plainly
               </span>
@@ -449,9 +430,9 @@ export function Landing() {
           </div>
         </section>
 
-        <section className="section section--faq reveal" id="faq">
+        <section className="section section--faq" id="faq">
           <div className="section__head">
-            <span className="eyebrow">Questions</span>
+            <span className="sticker">Questions</span>
             <h2 className="section__title">Questions worth asking.</h2>
             <p className="section__sub">
               The short answers. The reader shows the rest as you use it.
@@ -471,10 +452,8 @@ export function Landing() {
           </div>
         </section>
 
-        <section className="final-cta reveal">
-          <span className="final-cta__mark" aria-hidden="true">
-            <VoiceMark />
-          </span>
+        <section className="final-cta">
+          <span className="sticker sticker--yellow">Free and open source</span>
           <h2>Give the next long page a voice.</h2>
           <p>
             Open the reader, drop a .txt or .md file, and press play. Nothing to
@@ -490,12 +469,8 @@ export function Landing() {
       <footer className="landing-footer">
         <div className="landing-footer__brand">
           <VoiceMark className="landing-footer__mark" />
-          <div>
-            <strong>Voice Pearl</strong>
-            <span>Made by Sudipta Sanki</span>
-          </div>
+          <strong>Voice Pearl</strong>
         </div>
-
 
         <p className="landing-footer__note">
           No accounts. No analytics. No document uploads.

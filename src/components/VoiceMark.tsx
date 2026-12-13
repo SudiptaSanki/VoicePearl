@@ -10,15 +10,18 @@ export function VoiceMark({ className = '' }: VoiceMarkProps) {
       aria-hidden="true"
       focusable="false"
     >
-      <rect x="1" y="1" width="30" height="30" rx="9" fill="var(--accent)" />
-      <path
-        d="M9.5 19.5v-7M14 22.5v-13M18.5 20v-8M23 17.5v-3"
+      <g
         fill="none"
-        stroke="var(--on-accent)"
-        strokeWidth="2.3"
+        stroke="var(--accent)"
+        strokeWidth="3.4"
         strokeLinecap="round"
-      />
-      <circle cx="24.5" cy="8.5" r="1.7" fill="var(--ink)" opacity=".9" />
+      >
+        <path d="M6.5 13.5v5" />
+        <path d="M12.5 9v14" />
+        <path d="M18.5 11.5v9" />
+        <path d="M24.5 14.5v3" />
+      </g>
+      <circle cx="28.5" cy="6.5" r="2" fill="var(--ink)" />
     </svg>
   );
 }
