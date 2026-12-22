@@ -12,6 +12,7 @@ import { SummaryDialog } from '../components/SummaryDialog';
 import { Sidebar } from '../components/Sidebar';
 import { VoiceMark } from '../components/VoiceMark';
 import { useDictation } from '../hooks/useDictation';
+import { useLocalDictation } from '../hooks/useLocalDictation';
 import { useDocument } from '../hooks/useDocument';
 import { useStoredState } from '../hooks/useLocalStorage';
 import { useSpeech } from '../hooks/useSpeech';
@@ -147,15 +148,35 @@ function ReaderPage() {
   );
 
   const dictation = useDictation({ onFinal: insertDictation });
-  const {
-    supported: dictationSupported,
-    listening: dictating,
-    interim: dictationInterim,
-    error: dictationError,
-    start: startDictation,
-    stop: stopDictation,
-    dismissError: dismissDictationError,
-  } = dictation;
+  const localDictation = useLocalDictation({ onFinal: insertDictation });
+  const [dictationEngine, setDictationEngine] = useStoredState<'local' | 'browser'>(
+    'voice.dictationEngine.v1',
+    'local',
+  );
+
+  const usingLocalDictation = dictationEngine === 'local';
+  const dictationSupported = usingLocalDictation
+    ? localDictation.supported
+    : dictation.supported;
+  const dictating = usingLocalDictation ? localDictation.listening : dictation.listening;
+  const dictationLoading = usingLocalDictation ? localDictation.loading : false;
+  const dictationInterim = usingLocalDictation ? localDictation.interim : dictation.interim;
+  const dictationError = usingLocalDictation ? localDictation.error : dictation.error;
+  const startDictation = useCallback(
+    (lang: string) => {
+      if (usingLocalDictation) void localDictation.start();
+      else dictation.start(lang);
+    },
+    [dictation, localDictation, usingLocalDictation],
+  );
+  const stopDictation = useCallback(() => {
+    localDictation.stop();
+    dictation.stop();
+  }, [dictation, localDictation]);
+  const dismissDictationError = useCallback(() => {
+    localDictation.dismissError();
+    dictation.dismissError();
+  }, [dictation, localDictation]);
 
   // React owns the textarea value, so put the caret back after the transcript
   // lands. Without this, every dictated phrase would jump to the end.
@@ -384,7 +405,7 @@ function ReaderPage() {
   );
 
   const toggleDictation = useCallback(() => {
-    if (dictating) {
+    if (dictating || dictationLoading) {
       stopDictation();
       return;
     }
@@ -401,6 +422,7 @@ function ReaderPage() {
     window.requestAnimationFrame(() => textareaRef.current?.focus());
   }, [
     dictating,
+    dictationLoading,
     dictationSupported,
     notify,
     setView,
@@ -970,6 +992,9 @@ function ReaderPage() {
           voiceURI={voiceURI}
           onChooseVoice={chooseVoice}
           onPreviewVoice={previewVoice}
+          dictationEngine={dictationEngine}
+          onDictationEngineChange={setDictationEngine}
+          dictationSupported={dictation.supported}
           rate={rate}
           pitch={pitch}
           volume={volume}
@@ -1015,8 +1040,10 @@ function ReaderPage() {
 
       <DictationBar
         listening={dictating}
+        loading={dictationLoading}
         interim={dictationInterim}
         error={dictationError}
+        localEngine={usingLocalDictation}
         onStop={stopDictation}
         onDismissError={dismissDictationError}
       />

@@ -75,6 +75,9 @@ interface SettingsPanelProps {
   voiceURI: string;
   onChooseVoice: (voice: SpeechSynthesisVoice | null) => void;
   onPreviewVoice: (voice: SpeechSynthesisVoice) => void;
+  dictationEngine: 'local' | 'browser';
+  onDictationEngineChange: (engine: 'local' | 'browser') => void;
+  dictationSupported: boolean;
   rate: number;
   pitch: number;
   volume: number;
@@ -106,9 +109,20 @@ function VoiceTab({
   voiceURI,
   onChooseVoice,
   onPreviewVoice,
+  dictationEngine,
+  onDictationEngineChange,
+  dictationSupported,
 }: Pick<
   SettingsPanelProps,
-  'supported' | 'voices' | 'voice' | 'voiceURI' | 'onChooseVoice' | 'onPreviewVoice'
+  | 'supported'
+  | 'voices'
+  | 'voice'
+  | 'voiceURI'
+  | 'onChooseVoice'
+  | 'onPreviewVoice'
+  | 'dictationEngine'
+  | 'onDictationEngineChange'
+  | 'dictationSupported'
 >) {
   const [query, setQuery] = useState('');
 
@@ -249,6 +263,36 @@ function VoiceTab({
           ))
         )}
       </div>
+
+      <section className="appearance-block">
+        <span className="panel-eyebrow">Dictation engine</span>
+        <div className="segmented" role="group" aria-label="Dictation engine">
+          <button
+            type="button"
+            className={dictationEngine === 'local' ? 'is-active' : ''}
+            onClick={() => onDictationEngineChange('local')}
+            aria-pressed={dictationEngine === 'local'}
+          >
+            <HardDrive size={15} /> On this device
+          </button>
+          <button
+            type="button"
+            className={dictationEngine === 'browser' ? 'is-active' : ''}
+            onClick={() => onDictationEngineChange('browser')}
+            aria-pressed={dictationEngine === 'browser'}
+            disabled={!dictationSupported}
+          >
+            <Cloud size={15} /> Browser service
+          </button>
+        </div>
+        <p className="panel-footnote">
+          {dictationEngine === 'local'
+            ? 'On-device dictation transcribes locally with a small English model (about 40 MB, downloaded once). Audio never leaves this device. Punctuation is added by rules.'
+            : dictationSupported
+              ? 'The browser service transcribes faster and understands more languages, but Chrome and Edge may send microphone audio to their vendor.'
+              : 'The browser service is not available in this browser. On-device dictation still works.'}
+        </p>
+      </section>
 
       {voice ? (
         <p className="panel-footnote">

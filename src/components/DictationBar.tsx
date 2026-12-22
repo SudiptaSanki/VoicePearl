@@ -1,21 +1,25 @@
-import { AudioLines, Cloud, Square, X } from 'lucide-react';
+import { AudioLines, Cloud, HardDrive, Square, X } from 'lucide-react';
 
 interface DictationBarProps {
   listening: boolean;
+  loading: boolean;
   interim: string;
   error: string | null;
+  localEngine: boolean;
   onStop: () => void;
   onDismissError: () => void;
 }
 
 export function DictationBar({
   listening,
+  loading,
   interim,
   error,
+  localEngine,
   onStop,
   onDismissError,
 }: DictationBarProps) {
-  if (!listening && !error) return null;
+  if (!listening && !loading && !error) return null;
 
   return (
     <div
@@ -28,13 +32,32 @@ export function DictationBar({
       </span>
 
       <div className="dictation-bar__copy">
-        <strong>{error ? 'Dictation stopped' : 'Listening'}</strong>
-        <span>{error ?? (interim || 'Speak naturally. Your words appear in the editor.')}</span>
+        <strong>
+          {error ? 'Dictation stopped' : loading ? 'Preparing dictation' : 'Listening'}
+        </strong>
+        <span>
+          {error ??
+            interim ??
+            (loading
+              ? 'Downloading the offline voice model once, about 40 MB.'
+              : localEngine
+                ? 'Speak naturally. Sentences are punctuated for you.'
+                : 'Speak naturally. Your words appear in the editor.')}
+        </span>
       </div>
 
       <span className="dictation-bar__privacy">
-        <Cloud size={12} aria-hidden="true" />
-        Browser speech service
+        {localEngine ? (
+          <>
+            <HardDrive size={12} aria-hidden="true" />
+            On this device
+          </>
+        ) : (
+          <>
+            <Cloud size={12} aria-hidden="true" />
+            Browser speech service
+          </>
+        )}
       </span>
 
       {error ? (
