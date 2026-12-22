@@ -218,6 +218,144 @@
   transform: rotate(1deg);
 }
 
+/* Tool picker (first frame) ----------------------------------------------- */
+
+.tool-picker {
+  width: min(1180px, 100%);
+  margin: 0 auto;
+  padding: clamp(44px, 6vw, 72px) 0 clamp(36px, 5vw, 56px);
+}
+
+.tool-picker__head {
+  max-width: 760px;
+}
+
+.tool-picker__title {
+  margin-top: 18px;
+  font-family: var(--font-display);
+  font-size: clamp(40px, 5.4vw, 68px);
+  font-weight: 700;
+  letter-spacing: -0.045em;
+  line-height: 1.02;
+  text-wrap: balance;
+}
+
+.tool-picker__sub {
+  max-width: 600px;
+  margin-top: 14px;
+  color: var(--ink-soft);
+  font-size: 16px;
+  line-height: 1.6;
+  text-wrap: pretty;
+}
+
+.tool-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 18px;
+  margin-top: 34px;
+}
+
+.tool-card {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  padding: 26px;
+  border: 2px solid var(--line-strong);
+  border-radius: 14px;
+  background: var(--surface);
+  box-shadow: 6px 6px 0 var(--line-strong);
+}
+
+.tool-card--tts {
+  background: var(--surface-2);
+}
+
+.tool-card--stt {
+  background: var(--note);
+  color: var(--note-ink);
+}
+
+.tool-card__icon {
+  display: grid;
+  width: 46px;
+  height: 46px;
+  flex: 0 0 auto;
+  place-items: center;
+  border: 1.5px solid var(--line-strong);
+  border-radius: 9px;
+  background: var(--highlight);
+  box-shadow: 3px 3px 0 var(--line-strong);
+  color: var(--highlight-ink);
+}
+
+.tool-card__copy {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.tool-card__copy h2 {
+  font-family: var(--font-display);
+  font-size: clamp(24px, 2.6vw, 30px);
+  font-weight: 700;
+  letter-spacing: -0.03em;
+  line-height: 1.08;
+}
+
+.tool-card__copy p {
+  color: var(--ink-soft);
+  font-size: 14.5px;
+  line-height: 1.65;
+}
+
+.tool-card--stt .tool-card__copy p {
+  color: var(--note-ink);
+}
+
+.tool-card__notes {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin-top: 2px;
+  color: var(--ink-soft);
+  font-size: 13px;
+  line-height: 1.5;
+}
+
+.tool-card--stt .tool-card__notes {
+  color: var(--note-ink);
+}
+
+.tool-card__notes li {
+  padding-left: 16px;
+  position: relative;
+}
+
+.tool-card__notes li::before {
+  content: '';
+  position: absolute;
+  left: 0;
+  top: 0.55em;
+  width: 7px;
+  height: 7px;
+  border-radius: 2px;
+  background: var(--accent);
+}
+
+.tool-card__cta {
+  align-self: flex-start;
+  margin-top: 4px;
+}
+
+.tool-picker__note {
+  margin-top: 18px;
+  color: var(--ink-mute);
+  font-size: 12.5px;
+  line-height: 1.55;
+}
+
 /* Hero -------------------------------------------------------------------- */
 
 .hero {
@@ -1087,6 +1225,10 @@
 /* Responsive -------------------------------------------------------------- */
 
 @media (max-width: 1040px) {
+  .tool-grid {
+    grid-template-columns: 1fr;
+  }
+
   .landing-nav__links {
     display: none;
   }

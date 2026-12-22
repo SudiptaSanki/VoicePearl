@@ -275,16 +275,84 @@ export function Landing() {
       </header>
 
       <main id="main">
-        <section className="hero">
+        <section className="tool-picker" aria-labelledby="tools-title">
+          <div className="tool-picker__head">
+            <span className="sticker sticker--pink">Start here</span>
+            <h1 id="tools-title" className="tool-picker__title">
+              Two tools. Pick one and try it.
+            </h1>
+            <p className="tool-picker__sub">
+              Voice Pearl reads pages aloud and writes down what you say. Both run locally in
+              this tab — no account, no upload, no API key.
+            </p>
+          </div>
+
+          <div className="tool-grid">
+            <article className="tool-card tool-card--tts">
+              <span className="tool-card__icon" aria-hidden="true">
+                <Volume2 size={22} />
+              </span>
+              <div className="tool-card__copy">
+                <h2>Text to speech</h2>
+                <p>
+                  Drop a .txt or .md file, scan a page photo, or paste text. Formulas become
+                  words, markup falls away, and the page is read aloud with each sentence
+                  highlighted.
+                </p>
+                <ul className="tool-card__notes">
+                  <li>LaTeX read as words, not symbols</li>
+                  <li>Citations, links, and code stay quiet</li>
+                  <li>MP3 export for offline listening</li>
+                </ul>
+              </div>
+              <Link href="/reader?mode=tts" className="button button--primary button--large tool-card__cta">
+                <Play size={17} aria-hidden="true" />
+                Read a page aloud
+                <ArrowRight size={17} aria-hidden="true" />
+              </Link>
+            </article>
+
+            <article className="tool-card tool-card--stt">
+              <span className="tool-card__icon" aria-hidden="true">
+                <Mic size={22} />
+              </span>
+              <div className="tool-card__copy">
+                <h2>Speech to text</h2>
+                <p>
+                  Speak into the microphone and watch sentences land in the editor, punctuated
+                  for you. The on-device engine transcribes locally — audio never leaves this
+                  tab.
+                </p>
+                <ul className="tool-card__notes">
+                  <li>Automatic punctuation and capitals</li>
+                  <li>Say “new paragraph” to break lines</li>
+                  <li>Then press play and hear it read back</li>
+                </ul>
+              </div>
+              <Link href="/reader?mode=stt" className="button button--primary button--large tool-card__cta">
+                <Mic size={17} aria-hidden="true" />
+                Start dictating
+                <ArrowRight size={17} aria-hidden="true" />
+              </Link>
+            </article>
+          </div>
+
+          <p className="tool-picker__note">
+            Free and MIT licensed. The browser service engine is also available in the reader
+            for more languages.
+          </p>
+        </section>
+
+        <section className="hero" aria-label="About Voice Pearl">
           <div className="hero__copy">
             <span className="sticker sticker--yellow">A local reading room</span>
-            <h1 className="hero__title">
+            <h2 className="hero__title">
               Hear a hard page{' '}
               <span className="hero__title-accent">
                 read clean.
                 <Scribble className="hero__scribble" />
               </span>
-            </h1>
+            </h2>
             <p className="hero__sub">
               Voice Pearl turns plain text and Markdown into clear speech. Formulas
               become words, markup falls away, and the document never leaves your

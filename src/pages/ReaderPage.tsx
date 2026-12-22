@@ -432,6 +432,21 @@ function ReaderPage() {
     voice?.lang,
   ]);
 
+  // Deep links from the landing-page tool picker: ?mode=stt opens the
+  // reader ready to dictate, ?mode=tts opens it plain. Consumed once so a
+  // refresh does not restart dictation.
+  const modeHandledRef = useRef(false);
+  useEffect(() => {
+    if (modeHandledRef.current) return;
+    modeHandledRef.current = true;
+    const mode = new URLSearchParams(window.location.search).get('mode');
+    if (mode === 'stt' && dictationSupported) {
+      window.setTimeout(() => {
+        toggleDictation();
+      }, 250);
+    }
+  }, [dictationSupported, toggleDictation]);
+
   const handleClear = useCallback(() => {
     stopDictation();
     stop();
