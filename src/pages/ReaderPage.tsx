@@ -695,6 +695,87 @@ function ReaderPage() {
     return () => window.removeEventListener('keydown', onKeyDown);
   }, [handleNext, handlePlayPause, handlePrev]);
 
+  // A file dropped anywhere outside the reader (sidebar, player bar,
+  // margins) would otherwise navigate the tab away and lose the page.
+  // Guard the whole window: allow the drop only on the reader section and
+  // on the editor textarea (so dragging selected text still works there).
+  useEffect(() => {
+    const onDragOver = (event: globalThis.DragEvent) => {
+      const target = event.target as HTMLElement | null;
+      const allowed = Boolean(
+        target?.closest?.('.reader, .editor__textarea'),
+      );
+      if (!allowed && event.dataTransfer?.types.includes('Files')) {
+        event.preventDefault();
+      }
+    };
+    const onDrop = (event: globalThis.DragEvent) => {
+      const target = event.target as HTMLElement | null;
+      const allowed = Boolean(
+        target?.closest?.('.reader, .editor__textarea'),
+      );
+      if (!allowed && event.dataTransfer?.types.includes('Files')) {
+        event.preventDefault();
+      }
+    };
+    window.addEventListener('dragover', onDragOver);
+    window.addEventListener('drop', onDrop);
+    return () => {
+      window.removeEventListener('dragover', onDragOver);
+      window.removeEventListener('drop', onDrop);
+    };
+  }, []);
+
+  // While a page is being read, claim the browser's media session so lock
+  // screens and hardware keys pause/resume and skip like any other audio,
+  // and hold a screen wake lock so the display does not sleep mid-page.
+  // Cleanup runs when playback stops or the reader unmounts.
+  useEffect(() => {
+    if (!('mediaSession' in navigator)) return;
+    const session = navigator.mediaSession;
+    session.metadata = new MediaMetadata({ title });
+    session.setActionHandler('play', () => handlePlayPause());
+    session.setActionHandler('pause', () => {
+      if (status === 'playing') pause();
+    });
+    session.setActionHandler('previoustrack', () => handlePrev());
+    session.setActionHandler('nexttrack', () => handleNext());
+    session.setActionHandler('stop', () => handleStop());
+    session.playbackState = status === 'playing' ? 'playing' : 'paused';
+    return () => {
+      session.setActionHandler('play', null);
+      session.setActionHandler('pause', null);
+      session.setActionHandler('previoustrack', null);
+      session.setActionHandler('nexttrack', null);
+      session.setActionHandler('stop', null);
+      session.playbackState = 'none';
+    };
+  }, [handleNext, handlePlayPause, handlePrev, handleStop, pause, status, title]);
+
+  useEffect(() => {
+    if (status !== 'playing' || !('wakeLock' in navigator)) return;
+    let wakeLock: WakeLockSentinel | null = null;
+    let cancelled = false;
+    const request = async () => {
+      try {
+        wakeLock = await navigator.wakeLock.request('screen');
+        if (cancelled) void wakeLock.release();
+      } catch {
+        wakeLock = null;
+      }
+    };
+    void request();
+    const onVisible = () => {
+      if (document.visibilityState === 'visible' && !wakeLock) void request();
+    };
+    document.addEventListener('visibilitychange', onVisible);
+    return () => {
+      cancelled = true;
+      document.removeEventListener('visibilitychange', onVisible);
+      void wakeLock?.release().catch(() => undefined);
+    };
+  }, [status]);
+
   const charOffset = chunks[chunkIndex]
     ? chunks[chunkIndex].start + (status === 'idle' && !finished ? 0 : charIndex)
     : 0;

@@ -40,18 +40,38 @@ npm run preview   # serve the production build
 - **Noise** — raw URLs, email addresses, citation brackets, emoji, duplicate
   whitespace, and common abbreviations (`e.g.`, `i.e.`, `Dr.`, `p.m.`).
 - **Money and units** — `$30` becomes “30 dollars”, `25%` becomes “25 percent”.
+- **Page furniture** — repeated running heads, page numbers, and stray
+  emphasis markers are removed or softened before the voice sees them.
 
 The cleaner is a deterministic rule engine in `src/lib/normalize.ts`. It is not
 an AI model and it never leaves the page.
+
+## Beyond reading
+
+- **MP3 export** — the download button in the reading bar saves the page as an
+  MP3. A neural voice (Kokoro) is generated on your device; browsers cannot
+  record their own speech, so a fresh recording is made locally instead. The
+  model downloads once (about 90 MB, cached by the browser) and export then
+  works offline. Your text never leaves the tab.
+- **Scan a page** — drop or choose a photo of a printed page and it is turned
+  into editable text by in-browser OCR (Tesseract, loaded from a CDN on first
+  use). Images are processed locally. PDFs are still refused.
+- **Summary & notes** — picks the strongest sentences and key terms from the
+  page itself. It is extractive, not generative: nothing is rewritten and no
+  model runs, which keeps it free, instant, and private.
+- **Lock-screen controls** — while a page plays, the browser media session
+  offers play/pause/skip on lock screens and headsets, and a screen wake lock
+  keeps the display awake.
 
 ## Documents
 
 The reader starts empty. Drag a file onto the drop target, choose one with the
 upload button, paste from the clipboard, or start typing.
 
-Only **`.txt`** and **`.md`** are accepted. PDFs, images, Word documents, and
-every other format are rejected before they are read. Convert those to plain
-text first if you need to listen.
+Only **`.txt`** and **`.md`** documents are accepted. A photo of a printed page
+can be dropped or chosen to scan into text. PDFs and every other format are
+refused before they are read. Convert a PDF to plain text first if you need
+to listen.
 
 The document lives in `sessionStorage`: a reload in the same tab keeps it, and
 closing the tab forgets it. Voice, speed, theme, type, and cleanup choices live
@@ -102,7 +122,9 @@ archive/
 - Uploaded files are read with the browser's File API.
 - The cleaner runs in the tab.
 - The only network requests are the static app assets and the Google Fonts
-  stylesheet.
+  stylesheet. Optional features fetch their engines on first use: OCR loads
+  Tesseract.js, and MP3 export loads a Kokoro voice model from a public CDN.
+  Only that code and model are fetched — never your text or images.
 - Cloud voices and most dictation services process text or audio outside the
   browser. That is the browser vendor's service, not Voice Pearl's, and the app
   says so in the reader.

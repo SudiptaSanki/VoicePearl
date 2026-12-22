@@ -132,6 +132,11 @@ export function Sidebar({
             label="Skip headers & footers"
             onToggle={() => onOptionChange('skipBoilerplate', !options.skipBoilerplate)}
           />
+          <FilterRow
+            enabled={options.neutralizeMarkup}
+            label="Soften stray markup"
+            onToggle={() => onOptionChange('neutralizeMarkup', !options.neutralizeMarkup)}
+          />
         </ul>
         <p className="sidebar__filter-note">
           {stats.math > 0 || stats.codeBlocks > 0 || stats.links > 0

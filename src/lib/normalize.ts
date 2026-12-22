@@ -13,6 +13,7 @@ export interface CleanupOptions {
   readUrls: boolean;
   expandAbbreviations: boolean;
   skipBoilerplate: boolean;
+  neutralizeMarkup: boolean;
 }
 
 export const defaultCleanupOptions: CleanupOptions = {
@@ -22,6 +23,7 @@ export const defaultCleanupOptions: CleanupOptions = {
   readUrls: false,
   expandAbbreviations: true,
   skipBoilerplate: true,
+  neutralizeMarkup: true,
 };
 
 export interface CleanupStats {
@@ -71,6 +73,11 @@ export const cleanupOptionMeta: Array<{
     key: 'skipBoilerplate',
     label: 'Skip headers & footers',
     hint: 'Remove repeated running heads, page numbers, and other page furniture.',
+  },
+  {
+    key: 'neutralizeMarkup',
+    label: 'Soften stray markup',
+    hint: 'When markdown is off, read leftover *, _, and ~ symbols as quiet pauses instead of spelling them.',
   },
 ];
 
@@ -1016,6 +1023,16 @@ export function normalizeText(source: string, options: CleanupOptions = defaultC
 
   if (!options.stripMarkdown) {
     text = text.replace(/[*_~]{1,3}([^*_~\n]+)[*_~]{1,3}/g, '$1');
+    if (options.neutralizeMarkup) {
+      // Leftover emphasis markers are noise to a voice: read them as a
+      // short pause instead of spelling the symbol out.
+      text = text.replace(/[*_~]{1,3}/g, ', ');
+    }
+  } else if (options.neutralizeMarkup) {
+    // Even with stripping on, a lone * or _ (a multiplication sign, an
+    // unmatched marker) reaches the voice as a symbol. Soften those too.
+    text = text.replace(/(?<=[\w])\s*[*_]\s*(?=[\w])/g, ' x ');
+    text = text.replace(/[*_~]{2,}/g, ', ');
   }
 
   text = cleanSymbols(text, stats, options);

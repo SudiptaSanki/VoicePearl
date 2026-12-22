@@ -3,7 +3,9 @@ import {
   Check,
   Cloud,
   Code2,
+  Download,
   FileText,
+  ListChecks,
   Lock,
   Mic,
   Moon,
@@ -85,13 +87,23 @@ const features = [
     title: 'Voices you already have',
     copy: 'Playback uses the browser speech engine. Pick an on-device voice for local reading, or a cloud voice for more range.',
   },
+  {
+    icon: Download,
+    title: 'Take it offline as MP3',
+    copy: 'Export any page as an MP3 with a natural neural voice generated on your device. The voice downloads once, then works offline.',
+  },
+  {
+    icon: ListChecks,
+    title: 'The short version',
+    copy: 'Summary & notes picks the strongest sentences and key terms from the page itself. No model, no API — it cannot invent what was never written.',
+  },
 ];
 
 const steps = [
   {
     number: '01',
     title: 'Drop a text file',
-    copy: 'Open the reader and drop a .txt or .md file, paste from the clipboard, or start typing. PDFs and images are rejected.',
+    copy: 'Open the reader and drop a .txt or .md file, a photo of a printed page to scan, paste from the clipboard, or start typing. PDFs are the one format it refuses.',
     tag: 'TXT / MD',
   },
   {
@@ -112,7 +124,7 @@ const faqs = [
   {
     question: 'What files can I open?',
     answer:
-      'Plain text (.txt) and Markdown (.md). PDFs, images, Word documents, and every other format are rejected on purpose. Convert them to text first if you need to listen.',
+      'Plain text (.txt) and Markdown (.md) documents, plus photos of printed pages, which are scanned into editable text on your device. PDFs and every other format are refused. Convert a PDF to text first if you need to listen.',
   },
   {
     question: 'Does my document leave the browser?',
@@ -133,6 +145,11 @@ const faqs = [
     question: 'Can I dictate instead of typing?',
     answer:
       'Yes, in browsers that expose the SpeechRecognition API, including Chrome, Edge, and Safari. Dictation restarts after a pause until you press stop. Firefox does not offer it today.',
+  },
+  {
+    question: 'Can I keep the reading as audio?',
+    answer:
+      'Yes. The download button exports the page as an MP3 using a natural neural voice generated on your device. The first export downloads that voice once (about 90 MB); after that it works offline. Your text is never sent anywhere to make the file.',
   },
   {
     question: 'Does it work offline?',
@@ -400,8 +417,10 @@ export function Landing() {
               <li>
                 <Check size={15} aria-hidden="true" />
                 <span>
-                  <strong>Text files only.</strong> .txt and .md are accepted. PDFs,
-                  images, and other formats are rejected before anything is read.
+                  <strong>Text files and page photos.</strong> .txt and .md are
+                  accepted, and a photo of a printed page is scanned into text on
+                  your device. PDFs and other formats are refused before anything
+                  is read.
                 </span>
               </li>
               <li>
